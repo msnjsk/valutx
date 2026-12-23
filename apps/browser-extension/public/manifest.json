@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "VaultX",
+  "version": "0.1.0",
+  "description": "VaultX password manager (foundation build)",
+  "minimum_chrome_version": "120",
+  "incognito": "not_allowed",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "VaultX", "default_popup": "popup.html" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}

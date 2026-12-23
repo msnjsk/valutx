@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@import '@vaultx/ui/styles.css';
+
+body {
+  width: 22rem;
+}
