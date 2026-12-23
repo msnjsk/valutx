@@ -1,5 +1,9 @@
 {
   "extends": "@vaultx/config/tsconfig/base.json",
-  "compilerOptions": { "lib": ["ES2023", "DOM"] },
+  "compilerOptions": {
+    "lib": ["ES2023", "ES2024.String", "DOM"],
+    "types": ["node"],
+    "resolveJsonModule": true
+  },
   "include": ["src"]
 }

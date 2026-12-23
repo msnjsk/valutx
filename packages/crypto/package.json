@@ -7,15 +7,24 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./password": {
+      "types": "./dist/password.d.ts",
+      "default": "./dist/password.js"
     }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "vectors": "node scripts/generate-vectors.mjs"
   },
-  "dependencies": {},
+  "dependencies": {
+    "libsodium-wrappers-sumo": "0.8.4"
+  },
   "devDependencies": {
+    "@types/node": "^22.19.0",
     "@vaultx/config": "workspace:*"
   }
 }

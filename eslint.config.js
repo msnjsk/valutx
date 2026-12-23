@@ -8,6 +8,19 @@ const noInsecureRandom = {
   message: 'Math.random() is not a CSPRNG. Use crypto.getRandomValues().',
 };
 
+const cryptoMessage =
+  'Cryptography belongs in packages/crypto only. See docs/security/ENCRYPTION_ARCHITECTURE.md.';
+const cryptoLibraries = [
+  'libsodium*',
+  'hash-wasm',
+  'argon2*',
+  '@noble/*',
+  'crypto-js',
+  'openpgp',
+  'tweetnacl*',
+  'node-forge',
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -25,7 +38,15 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-definitions': 'off',
       // Nest modules are classes that carry only a decorator.
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
-      'no-restricted-properties': ['error', noInsecureRandom],
+      'no-restricted-properties': [
+        'error',
+        noInsecureRandom,
+        { property: 'subtle', message: cryptoMessage },
+      ],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: cryptoLibraries, message: cryptoMessage }] },
+      ],
       'no-console': 'error',
       'no-eval': 'error',
     },
@@ -50,6 +71,13 @@ export default tseslint.config(
     plugins: { '@next/next': next },
     settings: { next: { rootDir: 'apps/web' } },
     rules: { ...next.configs.recommended.rules, ...next.configs['core-web-vitals'].rules },
+  },
+  {
+    files: ['packages/crypto/**/*.{ts,mjs}'],
+    rules: {
+      'no-restricted-properties': ['error', noInsecureRandom],
+      'no-restricted-imports': 'off',
+    },
   },
   { files: ['scripts/**/*.mjs'], rules: { 'no-console': 'off' } },
 );
