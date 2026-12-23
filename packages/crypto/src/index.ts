@@ -14,6 +14,7 @@
  */
 export const CRYPTO_PROTOCOL_STATUS: 'v1-not-reviewed' | 'v1-reviewed' = 'v1-not-reviewed';
 
+export { breachFingerprint } from './breach.js';
 export { ENVELOPE_OVERHEAD } from './envelope.js';
 export { CryptoError, type CryptoErrorCode } from './errors.js';
 export {

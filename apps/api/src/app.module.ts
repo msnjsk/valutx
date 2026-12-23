@@ -5,6 +5,7 @@ import type { DestinationStream } from 'pino';
 import { AccountModule } from './account/account.module.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BreachesModule } from './breaches/breaches.module.js';
 import { ErrorFilter } from './common/error.filter.js';
 import { loggerParams } from './common/logger.js';
 import { OriginGuard } from './common/origin.guard.js';
@@ -28,6 +29,7 @@ export class AppModule {
         AuthModule,
         AccountModule,
         VaultModule,
+        BreachesModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },

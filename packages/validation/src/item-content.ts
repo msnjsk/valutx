@@ -106,6 +106,8 @@ export const itemContentSchema = z
     folderId: id.nullable(),
     tagIds: z.array(id).max(50),
     modifiedAt: time,
+    /** Set by the client whenever the password field changes. Missing in items from before Phase 5. */
+    passwordChangedAt: time.exactOptional(),
   })
   .refine(({ type, values }) =>
     Object.keys(values).every((key) => ITEM_FIELDS[type].some((entry) => entry.key === key)),

@@ -3,6 +3,8 @@ import {
   type Activity,
   activitySchema,
   apiErrorBodySchema,
+  type BreachRange,
+  breachRangesSchema,
   type Credentials,
   type Device,
   devicesSchema,
@@ -184,5 +186,9 @@ export function createApiClient(options: ApiClientOptions) {
     /** One entry, or all of them. */
     forgetPasswords: (itemId: string, entry?: string) =>
       send('DELETE', `/vault/items/${itemId}/history${entry ? `/${entry}` : ''}`),
+
+    /** Takes the first five digits of fingerprints. */
+    breachRanges: async (prefixes: string[]): Promise<BreachRange[]> =>
+      (await call('POST', '/breaches/ranges', breachRangesSchema, { prefixes })).ranges,
   };
 }

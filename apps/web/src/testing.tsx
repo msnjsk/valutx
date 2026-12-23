@@ -87,6 +87,8 @@ export async function accountWith(password: string): Promise<Session> {
     trashRetentionDays: 30,
     passwordHistoryLimit: 20,
     clipboardClearSeconds: 30,
+    breachCheckEnabled: false,
+    breachCheckAvailable: true,
     vaultStorage: 'test',
   };
 }

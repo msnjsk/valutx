@@ -69,6 +69,8 @@ services:
       # Not from .env, where it names the development server.
       WEB_ORIGIN: http://127.0.0.1:8080
       REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      BREACH_CHECK_ENABLED: ${BREACH_CHECK_ENABLED:-false}
+      BREACH_CHECK_CONNECT_HOST: breach-relay
       AUTH_SECRET: ${AUTH_SECRET:?run node scripts/init-env.mjs}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?run node scripts/init-env.mjs}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -101,6 +103,18 @@ services:
         test -n "$$SMTP_HOST" &&
         envsubst '$$SMTP_HOST $$SMTP_PORT' < /mail-relay.conf.template > /tmp/nginx.conf &&
         exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx]
+    networks: [edge, public]
+
+  # Only started with the profile "breach". Reaches api.pwnedpasswords.com and nothing else.
+  breach-relay:
+    <<: *hardening
+    image: nginx:1.27-alpine
+    profiles: [breach]
+    volumes:
+      - ./infrastructure/nginx/breach-relay.conf:/etc/nginx/nginx.conf:ro
+    entrypoint: ['nginx', '-g', 'daemon off;']
     read_only: true
     tmpfs: [/tmp, /var/cache/nginx]
     networks: [edge, public]

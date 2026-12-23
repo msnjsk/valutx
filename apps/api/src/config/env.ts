@@ -33,6 +33,10 @@ const envSchema = z.object({
   /** The address in the browser: scheme, host and port, without a path. */
   WEB_ORIGIN: webOrigin,
   REGISTRATION_ENABLED: flag.default(true),
+  /** Lets users ask Pwned Passwords. Off: the API opens no connection to it. */
+  BREACH_CHECK_ENABLED: flag.default(false),
+  /** Where to connect, if a relay stands between. */
+  BREACH_CHECK_CONNECT_HOST: optional,
   /** Keys the decoy salts and the names of rate limit counters. */
   AUTH_SECRET: secretKey,
   TOTP_ENCRYPTION_KEY: secretKey,

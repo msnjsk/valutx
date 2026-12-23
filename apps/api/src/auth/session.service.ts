@@ -208,6 +208,8 @@ export class SessionService {
       trashRetentionDays: user.securitySettings?.trashRetentionDays ?? 30,
       passwordHistoryLimit: user.securitySettings?.passwordHistoryLimit ?? 20,
       clipboardClearSeconds: user.securitySettings?.clipboardClearSeconds ?? 30,
+      breachCheckEnabled: user.securitySettings?.breachCheckEnabled ?? false,
+      breachCheckAvailable: this.env.BREACH_CHECK_ENABLED,
       vaultStorage: vaultStorage(this.env),
     };
   }

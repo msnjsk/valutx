@@ -147,6 +147,7 @@ describe('public interface', () => {
         "KDF_PROFILES",
         "KDF_SALT_BYTES",
         "MAX_PADDED_PLAINTEXT",
+        "breachFingerprint",
         "createKdfSalt",
         "createNextVaultKey",
         "createRecoveryKey",

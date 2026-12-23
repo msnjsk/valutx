@@ -27,6 +27,7 @@ const API: Record<AuthErrorCode, string> = {
   too_many_attempts: 'Too many attempts.',
   outdated: 'This was changed in another place in the meantime. Reload the page and try again.',
   vault_closed: 'This server does not store vault items yet.',
+  breach_check_unavailable: 'The service for the breach check cannot be reached. Try again later.',
   vault_full: 'The vault is full. Delete something permanently first.',
 };
 const CRYPTO: Record<CryptoErrorCode, string> = {

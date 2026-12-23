@@ -18,6 +18,7 @@ export const apiErrorBodySchema = z.object({
 }) satisfies z.ZodType<ApiErrorBody>;
 
 export * from './account.js';
+export * from './breach.js';
 export { emailSchema } from './email.js';
 export * from './item-content.js';
 export * from './vault.js';

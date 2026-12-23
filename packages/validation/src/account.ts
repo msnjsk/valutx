@@ -71,6 +71,7 @@ export const settingsRequestSchema = z.strictObject({
   trashRetentionDays: z.literal([...TRASH_RETENTION_DAYS]).exactOptional(),
   passwordHistoryLimit: z.literal([...PASSWORD_HISTORY_LIMITS]).exactOptional(),
   clipboardClearSeconds: z.literal([...CLIPBOARD_CLEAR_SECONDS]).exactOptional(),
+  breachCheckEnabled: z.boolean().exactOptional(),
 });
 export type Settings = z.infer<typeof settingsRequestSchema>;
 export const recoveryKeyRequestSchema = z.strictObject({
@@ -108,6 +109,10 @@ export const sessionSchema = z.strictObject({
   trashRetentionDays: z.int(),
   passwordHistoryLimit: z.int(),
   clipboardClearSeconds: z.int(),
+  /** The user's consent. */
+  breachCheckEnabled: z.boolean(),
+  /** Whether this server offers the check at all. */
+  breachCheckAvailable: z.boolean(),
   /** `closed`: nothing can be saved. `test`: development, for test data only. */
   vaultStorage: z.enum(['closed', 'test', 'open']),
 });
@@ -189,5 +194,6 @@ export const AUTH_ERROR_CODES = [
   'outdated',
   'vault_closed',
   'vault_full',
+  'breach_check_unavailable',
 ] as const;
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
