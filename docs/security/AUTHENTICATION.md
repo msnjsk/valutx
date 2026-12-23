@@ -43,6 +43,11 @@ A second cookie identifies the device for a year. It signs nobody in. It avoids 
 time, and gives the owner a separate counter for wrong passwords (section 6). A revoked device must sign in
 again as a new one.
 
+A device with an offline copy can open it without a session, because no server is asked. Revoking a device or ending
+its session stops sync at once, but the copy is deleted only when the device next reaches the server. A device
+that stays offline keeps it (T24). Signing out without the server deletes the copy at once and ends the session at the
+next contact; until then the session is still valid on the server.
+
 A browser on the same computer account can copy cookies. VaultX does not bind sessions to a device key.
 
 ## 4. Second factor

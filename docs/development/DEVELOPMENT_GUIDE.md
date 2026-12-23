@@ -24,6 +24,9 @@ confirmation link.
 
 **After an update:** run `pnpm setup:dev` again. It adds new settings to `.env` and applies migrations.
 
+**Offline use:** `pnpm dev` has no service worker. An open tab goes on without the server, but a reload needs it. To
+test a reload, use a production build.
+
 **API documentation:** <http://127.0.0.1:4100/api/docs>
 
 **Extension:** open `chrome://extensions`, enable developer mode, choose "Load unpacked" and select

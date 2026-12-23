@@ -30,6 +30,14 @@ A box is ticked only when a named test or a dated review proves it. An intention
 - [ ] Tested with a real mail server and a real certificate
 - [ ] Firefox and Safari
 
+## Phase 6: sync and offline use
+
+- [x] The copy on the device has no readable content; conflicts lose nothing: `apps/web/src/lib/offline.test.ts`. The
+      tests fail when one of eleven rules is broken on purpose
+- [x] Revoked devices: `apps/api/test/vault.test.ts`, `sync-settings.test.tsx`
+- [x] Two separate browsers and a production build, with the server switched off in between: Edge, 2026-12-23
+- [ ] Firefox, Safari and phones
+
 ## Gate C: before vault data is stored
 
 **Not met: the independent review is missing.** The vault was built in Phase 4 for test data. Until this gate
@@ -38,8 +46,8 @@ is met, a production server refuses to store items: `apps/api/test/vault.test.ts
 
 - [ ] A person who did not write the design has reviewed it; name and date are recorded here
 - [x] The decisions D10 and D11 are made: by the owner, 2026-12-23
-- [ ] Before key rotation is offered: tests show that it needs a new password, and that a client refuses a
-      lower key version (D10)
+- [ ] Before key rotation is offered: tests show that it needs a new password. That a client refuses a
+      lower key version is tested in `sync-settings.test.tsx` (D10)
 - [ ] The findings of that review are closed or accepted in the threat model
 - [x] Marker secrets do not appear in the traffic, database, logs or browser storage of a full session: traffic
       in `vault-store.test.ts`, logs in `apps/api/test/vault.test.ts`; database dump and browser storage

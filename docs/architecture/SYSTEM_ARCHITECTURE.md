@@ -141,27 +141,70 @@ sequenceDiagram
 
 - One request holds up to 100 changes, for example "move the items out, then delete the folder". The
   server applies all of them or none.
-- The client drops all decrypted data when the vault locks. It reads the vault again after unlocking and
-  when the page comes to the front.
+- The client drops all decrypted data when the vault locks. It asks for changes after unlocking,
+  when the page comes to the front, and every minute while it is visible.
 - **Until Gate C is met, a production server answers every change with `503 vault_closed`.** This follows
   from `CRYPTO_PROTOCOL_STATUS` in `packages/crypto` and is not a setting.
 - Items in the trash are deleted for good after 7, 30, 90 or 365 days, as the user chose. The row stays
   without its ciphertext, so that other devices learn of it.
 
-### 5.3 Sync and conflicts (Planned, Phase 6)
+### 5.3 Sync, offline use and conflicts (Built)
 
 Each vault has one counter, `revision`. Every change takes the next number and stamps it on the row.
 A client asks for "everything above revision N". Permanent deletions leave tombstones, so a device
 that was offline learns of them.
 
-Rules when an offline change meets a newer server version:
+Offline use is off until the user turns it on for a device. That device then keeps the envelopes, the session with
+the wrapped vault key, and a queue with one entry per changed record. Nothing in it is decrypted (T33). The master
+password opens it without the server.
+
+```mermaid
+sequenceDiagram
+  participant Q as Copy and queue
+  participant C as Client
+  participant S as API
+  C->>Q: every change, encrypted, before it is sent
+  loop until the queue is empty
+    C->>S: GET changes since the last known revision
+    S-->>C: envelopes
+    Note over C: Settle each waiting change that<br/>meets a newer version
+    C->>S: POST changes with the revision they are based on
+    alt accepted
+      C->>Q: remove from the queue
+    else 409, another device was faster
+      Note over C: Start the loop again
+    end
+  end
+```
+
+The server accepts a change only at the revision it is based on, so newer data cannot be overwritten. If an answer
+is lost, the client recognises its own version in the next answer and does not take it for a conflict.
+
+Rules when a waiting change meets a newer server version:
 
 1. Both sides edited: the server version stays, and the offline version is saved as a second item
    marked as a conflict copy. Nothing is merged by guesswork and nothing is dropped.
 2. Edited on one side, moved to trash on the other: the edit wins and the item is restored.
 3. Permanently deleted on the server: the offline edit is kept as a new item with a new id.
+4. Trash or permanent deletion here, but edited or restored elsewhere: the item stays.
+5. Folder or tag renamed on both sides: the server's name stays, and the page shows the other name.
+6. Folder or tag deleted here, but another device has put something into it: it is not deleted.
+7. A change that refers to a folder or tag that is gone loses this reference. A folder that would end inside itself, or
+   too deep, moves to the top level.
+
+A conflict copy names its original inside the ciphertext (`conflictOf`). Settings, Sync shows both and lets the user
+keep one or both. The version that is not kept goes to the trash.
 
 The result depends only on the server order, not on device clocks.
+
+- Known cost: deleting a folder encrypts its items again. A device that changed one of them offline then gets a
+  conflict copy, although only the folder differs.
+- Known cost: if the answer to a change was lost and another device changed the item before the next contact, both
+  versions stay.
+- A revoked device or ended session loses its records and wrapped key at the next contact. Its unsent changes stay,
+  encrypted, until the user signs in there again. Signing out deletes everything, after a question if changes are
+  waiting.
+- During `pnpm dev` there is no service worker, so an open tab works offline and a reload does not.
 
 ### 5.4 Check against known leaks (Built, optional)
 
@@ -200,6 +243,9 @@ not see the addresses of the users.
 | A11 | TypeScript 6.0, Prisma 7.10                                                           | `typescript-eslint` does not support 7 yet; Prisma 8 has no matching client release      | Latest major at any price                                                                                                                  |
 | A12 | nginx serves `/api`, Next.js serves the rest                                          | API traffic does not pass through the Next.js server                                     | Next.js as API proxy in production                                                                                                         |
 | A13 | The leak check goes through the API and, in containers, a relay with one fixed target | The CSP and the closed networks stay as they are; the service does not see the users     | Requests from the browser: needs a looser CSP. A copy of the list on the server: more than 40 GB, and the server still sees the beginnings |
+| A14 | Two edits of one item become two items                                                | Nothing is lost, and no rule has to guess which password is right                        | Last writer wins: loses a password. Merging fields: can mix the user name of one version with the password of another                      |
+| A15 | The offline copy is off by default, for each device                                   | It adds a place where guesses can be tested (T33)                                        | On everywhere: also on borrowed computers                                                                                                  |
+| A16 | One route for all vault pages                                                         | Without the server Next.js can load no other page, and a reload locks the vault          | Keeping every page in the service worker                                                                                                   |
 
 ## 7. Cross-cutting concerns
 

@@ -17,22 +17,23 @@ the same author, so it can show slips in the code but not errors in the design.
 
 ## 2. Scope
 
-| In scope                          | Where                                                                        | Lines |
-| --------------------------------- | ---------------------------------------------------------------------------- | ----- |
-| Protocol                          | [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)                     | 305   |
-| Password change, rotation, unlock | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md)                                       | 100   |
-| Recovery key                      | [RECOVERY_MODEL.md](RECOVERY_MODEL.md), sections 1, 2 and 4                  | 60    |
-| Threats and decisions             | [THREAT_MODEL.md](THREAT_MODEL.md)                                           | 145   |
-| Accounts and sign-in              | [AUTHENTICATION.md](AUTHENTICATION.md)                                       | 105   |
-| Code, without tests               | `packages/crypto/src`                                                        | 910   |
-| Use of the keys in the browser    | `apps/web/src/lib/keys.ts`, `vault.tsx`, `workers/kdf.worker.ts`             | 300   |
-| Encryption of vault records       | `apps/web/src/lib/vault-store.ts`, `packages/validation/src/item-content.ts` | 477   |
+| In scope                          | Where                                                                         | Lines |
+| --------------------------------- | ----------------------------------------------------------------------------- | ----- |
+| Protocol                          | [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)                      | 305   |
+| Password change, rotation, unlock | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md)                                        | 100   |
+| Recovery key                      | [RECOVERY_MODEL.md](RECOVERY_MODEL.md), sections 1, 2 and 4                   | 60    |
+| Threats and decisions             | [THREAT_MODEL.md](THREAT_MODEL.md)                                            | 165   |
+| Accounts and sign-in              | [AUTHENTICATION.md](AUTHENTICATION.md)                                        | 105   |
+| Code, without tests               | `packages/crypto/src`                                                         | 910   |
+| Use of the keys in the browser    | `apps/web/src/lib/keys.ts`, `vault.tsx`, `workers/kdf.worker.ts`              | 360   |
+| Encryption of vault records       | `apps/web/src/lib/vault-store.ts`, `packages/validation/src/item-content.ts`  | 1030  |
+| Offline copy and conflicts        | `apps/web/src/lib/offline-copy.ts`, `pending.ts`, `workers/service.worker.ts` | 565   |
 
 The API code for accounts (`apps/api/src/auth`, `apps/api/src/account`, about 1500 lines) is optional:
 looking at it is welcome and not needed for the question above. The passkey document is a proposal, and
 none of it is built.
 
-Not in scope, because it does not exist: offline sync, sharing, emergency
+Not in scope, because it does not exist: sharing, emergency
 contacts, attachments, autofill. The review of the finished product is a separate step before release
 (Gate D in the [checklist](SECURITY_CHECKLIST.md)).
 
@@ -74,7 +75,9 @@ The first eight are explained in section 11 of the specification.
    [PASSKEY_ARCHITECTURE.md](PASSKEY_ARCHITECTURE.md))? This does not block vault storage.
 10. Is it acceptable that the optional leak check shows the server five digits of the SHA-1 of each password
     (T31, D13)?
-11. Is anything missing in the threat model?
+11. Offline use keeps the envelopes and the wrapped vault key in the browser, protected by the master password only
+    (T33, D14). Is that acceptable?
+12. Is anything missing in the threat model?
 
 ## 5. Known limits
 

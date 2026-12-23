@@ -27,7 +27,7 @@ needs an `Origin` header equal to `WEB_ORIGIN`. The rules are in
 | POST          | `/account/two-factor/setup`, `/enable`, `/disable`      | Second factor                                                    |
 | POST          | `/account/two-factor/recovery-codes`                    | New recovery codes; the old ones stop working                    |
 | PUT, POST     | `/account/recovery-key`, `/account/recovery-key/remove` | Create or replace, and remove                                    |
-| GET           | `/account/devices`                                      | Devices and open sessions                                        |
+| GET           | `/account/devices`                                      | Devices with their last sync, and open sessions                  |
 | PATCH, DELETE | `/account/devices/:id`                                  | Rename, revoke                                                   |
 | DELETE        | `/account/sessions/:id`                                 | End one session                                                  |
 | POST          | `/account/sessions/end-others`                          | End all others                                                   |
@@ -38,12 +38,12 @@ needs an `Origin` header equal to `WEB_ORIGIN`. The rules are in
 The exact fields are in `packages/validation/src/vault.ts`. The API takes and returns envelopes and never
 decrypted data.
 
-| Method | Path                                                          | Purpose                                                                                 |
-| ------ | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| GET    | `/vault/changes?since=N`                                      | Records above revision N, oldest change first, up to 200. `more` asks for the next page |
-| POST   | `/vault/changes`                                              | Up to 100 changes, applied together or not at all                                       |
-| GET    | `/vault/items/:id/history`                                    | Earlier passwords                                                                       |
-| DELETE | `/vault/items/:id/history`, `/vault/items/:id/history/:entry` | Delete all, or one                                                                      |
+| Method | Path                                                          | Purpose                                                                                                                                         |
+| ------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/vault/changes?since=N`                                      | Records above revision N, oldest change first, up to 200. `more` asks for the next page. The last page is noted as the last sync of this device |
+| POST   | `/vault/changes`                                              | Up to 100 changes, applied together or not at all                                                                                               |
+| GET    | `/vault/items/:id/history`                                    | Earlier passwords                                                                                                                               |
+| DELETE | `/vault/items/:id/history`, `/vault/items/:id/history/:entry` | Delete all, or one                                                                                                                              |
 
 A change is `put-item`, `put-folder`, `put-tag`, `trash-item`, `restore-item`, `purge-item`,
 `purge-folder` or `purge-tag`, with `expectedRevision`: 0 for a new record, otherwise the revision that the

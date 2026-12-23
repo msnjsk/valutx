@@ -16,19 +16,19 @@ authentication keys, for tokens and for the second factor. It has no key that op
 
 ## API (`apps/api`)
 
-| Path                 | Content                                                 |
-| -------------------- | ------------------------------------------------------- |
-| `src/main.ts`        | Starts the process                                      |
-| `src/app.setup.ts`   | HTTP configuration, shared with the tests               |
-| `src/config`         | Environment schema                                      |
-| `src/common`         | Logger, errors, `Origin` check                          |
-| `src/auth`           | Registration, sign-in, sessions, limits                 |
-| `src/account`        | Password, second factor, recovery key, devices, cleanup |
-| `src/vault`          | Encrypted records, trash, history, the production lock  |
-| `src/breaches`       | Passes five digits on to Pwned Passwords                |
-| `src/mail`           | Mails and their texts                                   |
-| `src/infrastructure` | PostgreSQL and Redis clients, rate limiter              |
-| `src/health`         | `GET /api/v1/health/live` and `/ready`                  |
+| Path                 | Content                                                            |
+| -------------------- | ------------------------------------------------------------------ |
+| `src/main.ts`        | Starts the process                                                 |
+| `src/app.setup.ts`   | HTTP configuration, shared with the tests                          |
+| `src/config`         | Environment schema                                                 |
+| `src/common`         | Logger, errors, `Origin` check                                     |
+| `src/auth`           | Registration, sign-in, sessions, limits                            |
+| `src/account`        | Password, second factor, recovery key, devices, cleanup            |
+| `src/vault`          | Encrypted records, sync state, trash, history, the production lock |
+| `src/breaches`       | Passes five digits on to Pwned Passwords                           |
+| `src/mail`           | Mails and their texts                                              |
+| `src/infrastructure` | PostgreSQL and Redis clients, rate limiter                         |
+| `src/health`         | `GET /api/v1/health/live` and `/ready`                             |
 
 Each later module (`sharing` and so on) gets its own folder with a controller,
 service and tests. Modules are added when they are implemented; there are no empty stubs.
@@ -36,15 +36,22 @@ service and tests. Modules are added when they are implemented; there are no emp
 ## Web (`apps/web`)
 
 - `src/proxy.ts` sets the security headers and creates the CSP nonce for each request.
-- `src/lib/navigation.ts` is the single list of sections. The sidebar, the search dialog and the
-  `/[section]` route all read it.
+- `src/lib/navigation.ts` is the single list of sections. The sidebar, the search dialog and
+  `findPage` read it. All pages of the vault are one route, `(vault)/[[...path]]`, and one client component. Moving
+  between them changes the address without a request (`src/lib/navigate.tsx`), so it works offline.
 - `src/lib/vault-store.ts` is the only place that encrypts and decrypts records. It holds the open vault in
   memory, checks relations against the encrypted copy (D9), and is dropped on lock.
+- `src/lib/offline-copy.ts` is the encrypted copy in IndexedDB, `src/lib/pending.ts` the queue of unsent changes and
+  the rules for conflicts. `vault-store.ts` uses both ([SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md), 5.3). Tabs
+  take turns with a Web Lock.
+- `src/workers/service.worker.ts` becomes `public/sw.js`. It keeps the program, not data, so that the page opens
+  without the server. It asks the server first, never touches `/api`, and is installed only together with an offline
+  copy and only in production builds.
 - `src/lib/health.ts` finds the problems and counts the score, `src/lib/breaches.ts` compares with known
   leaks, and `src/lib/vault-health.tsx` keeps both results in memory while the vault is open.
 - `src/components/vault` holds the lists, forms, folders and the generator.
 - `src/components` holds the shell. Components are server components unless they need state.
-- Vault data will exist only in client components and only in memory. The TanStack Query cache must
+- Decrypted vault data exists only in client components and only in memory. The TanStack Query cache must
   not be persisted.
 - `src/workers/kdf.worker.ts` derives the keys. `scripts/build-worker.mjs` bundles it to
   `public/kdf-worker.js`, which has its own policy.

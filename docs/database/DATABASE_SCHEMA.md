@@ -2,7 +2,7 @@
 
 Source: [`apps/api/prisma/schema.prisma`](../../apps/api/prisma/schema.prisma). CHECK constraints
 that Prisma cannot express are in the migration SQL. The account tables and the tables for
-items, folders, tags and password history are in use. Those for files, shares and sync are not.
+items, folders, tags, password history and sync are in use. Those for files and shares are not.
 
 ```mermaid
 erDiagram
@@ -62,6 +62,7 @@ Everything not listed is ciphertext, a wrapped key, a hash or a random id.
 | `UserCredential.kdf*`                                      | Needed before sign-in          | Cost of guessing the password                           |
 | `UserSecuritySettings.*`                                   | The server enforces retention  | Preferences                                             |
 | `UserDevice.name`, `type`, `browser`, `os`, `lastActiveAt` | Device list for the user       | Devices and activity                                    |
+| `SyncState` revision and time                              | Device list for the user       | When a device last had the whole vault                  |
 | `UserSession` timestamps                                   | Expiry                         | Activity                                                |
 | `VaultItem.folderId`, `Folder.parentId`, `VaultItemTag`    | Folder rules and sync          | Shape of the folder tree and group sizes, not names     |
 | `VaultItem`, `Folder`, `Tag` timestamps and `revision`     | Sync, trash retention          | Number of items, times of changes, what is in the trash |

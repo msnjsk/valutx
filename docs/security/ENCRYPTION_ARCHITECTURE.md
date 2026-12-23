@@ -184,7 +184,8 @@ not match, and any `schemaVersion` other than 1. A record has at most 250 KiB of
 
 An item with a password also has `passwordChangedAt`, which the client sets when that field changes. It is
 optional, because items from before Phase 5 do not have it. It was added without a new `schemaVersion`,
-since no real data exists.
+since no real data exists. The same holds for `conflictOf` (Phase 6), the id of the item
+of which this one is a second version.
 
 Not protected against the server: the trash date, deletion, and the times and revisions it stores.
 

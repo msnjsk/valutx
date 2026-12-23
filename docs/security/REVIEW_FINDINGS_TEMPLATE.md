@@ -31,7 +31,8 @@ Choose one:
 | 8 Server cryptography        |        |
 | 9 Passkeys (D12)             |        |
 | 10 Leak check (D13)          |        |
-| 11 Missing threats           |        |
+| 11 Offline copy (D14)        |        |
+| 12 Missing threats           |        |
 
 ## Findings
 
