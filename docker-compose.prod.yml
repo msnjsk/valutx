@@ -1,0 +1,11 @@
+# TLS overlay. Needs VAULTX_DOMAIN in .env and fullchain.pem and privkey.pem in
+# infrastructure/nginx/certs. See docs/deployment/DOCKER_DEPLOYMENT.md.
+services:
+  nginx:
+    environment:
+      VAULTX_DOMAIN: ${VAULTX_DOMAIN:?set the public host name in .env}
+    volumes: !override
+      - ./infrastructure/nginx/locations.conf:/etc/nginx/vaultx/locations.conf:ro
+      - ./infrastructure/nginx/templates/https.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./infrastructure/nginx/certs:/etc/nginx/certs:ro
+    ports: !override ['80:80', '443:443']

@@ -1,0 +1,35 @@
+# PostgreSQL and Redis for local development. The apps run on the host with `pnpm dev`.
+name: vaultx-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vaultx_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?run node scripts/init-env.mjs}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?run node scripts/init-env.mjs}
+      POSTGRES_DB: ${POSTGRES_DB:-vaultx}
+    ports: ['127.0.0.1:${POSTGRES_PORT:-55432}:5432']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U vaultx_owner -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run node scripts/init-env.mjs}
+    command: ['sh', '-c', 'exec redis-server --save "" --requirepass "$$REDISCLI_AUTH"']
+    ports: ['127.0.0.1:${REDIS_PORT:-56379}:6379']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

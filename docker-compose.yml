@@ -1,0 +1,108 @@
+# Full stack in containers, over plain HTTP on 127.0.0.1:8080. For local evaluation.
+# Production adds TLS:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+name: vaultx
+
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '5' }
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vaultx_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?run node scripts/init-env.mjs}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?run node scripts/init-env.mjs}
+      POSTGRES_DB: ${POSTGRES_DB:-vaultx}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      # Over TCP: the temporary server that runs the init scripts listens on the socket only.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U vaultx_owner -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    <<: *hardening
+    image: redis:7.4-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run node scripts/init-env.mjs}
+    # Holds only short-lived data (rate limits, jobs), so nothing is written to disk.
+    command: ['sh', '-c', 'exec redis-server --save "" --requirepass "$$REDISCLI_AUTH"']
+    networks: [data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *hardening
+    restart: 'no'
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile, target: migrate }
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://vaultx_owner:${POSTGRES_OWNER_PASSWORD}@postgres:5432/${POSTGRES_DB:-vaultx}
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *hardening
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile, target: runtime }
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: '4000'
+      DATABASE_URL: postgresql://vaultx_app:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-vaultx}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Exactly one proxy, nginx, sits in front.
+      TRUST_PROXY_HOPS: '1'
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    networks: [data, edge]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    <<: *hardening
+    build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }
+    cap_drop: [ALL]
+    networks: [edge]
+
+  nginx:
+    <<: *hardening
+    image: nginx:1.27-alpine
+    environment:
+      VAULTX_DOMAIN: ${VAULTX_DOMAIN:-localhost}
+    volumes:
+      - ./infrastructure/nginx/locations.conf:/etc/nginx/vaultx/locations.conf:ro
+      - ./infrastructure/nginx/templates/http.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports: ['127.0.0.1:8080:8080']
+    networks: [edge, public]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD-SHELL', 'nginx -t -q && pidof nginx > /dev/null']
+      interval: 30s
+      timeout: 5s
+
+networks:
+  # No route out: the database, the cache and the apps cannot open outside connections.
+  data: { internal: true }
+  edge: { internal: true }
+  public:
+
+volumes:
+  postgres-data:

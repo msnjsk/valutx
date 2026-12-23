@@ -1,0 +1,7 @@
+log_format vaultx '$time_iso8601 $remote_addr $request_method $uri $status $body_bytes_sent $request_time';
+
+server {
+    listen 8080;
+    server_name _;
+    include /etc/nginx/vaultx/locations.conf;
+}
