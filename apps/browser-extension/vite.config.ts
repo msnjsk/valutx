@@ -8,8 +8,10 @@ export default defineConfig({
   build: {
     target: 'chrome120',
     modulePreload: { polyfill: false },
+    // Small fonts would become data: addresses, which the policy in the manifest refuses.
+    assetsInlineLimit: 0,
     rolldownOptions: {
-      input: { popup: 'popup.html', background: 'src/background.ts' },
+      input: { popup: 'popup.html', offscreen: 'offscreen.html', background: 'src/background.ts' },
       // The manifest refers to the service worker by a fixed name.
       output: { entryFileNames: '[name].js' },
     },

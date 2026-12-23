@@ -4,24 +4,37 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev": "vite build --watch --mode development",
+    "build:scripts": "node scripts/build-scripts.mjs",
+    "build": "pnpm run build:scripts && vite build",
+    "dev": "pnpm run build:scripts && vite build --watch --mode development",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@vaultx/api-client": "workspace:*",
     "@vaultx/crypto": "workspace:*",
+    "@vaultx/password-generator": "workspace:*",
+    "@vaultx/shared-types": "workspace:*",
     "@vaultx/ui": "workspace:*",
+    "@vaultx/validation": "workspace:*",
+    "@vaultx/vault-client": "workspace:*",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tldts": "^7.6.10",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/chrome": "^0.3.10",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vaultx/config": "workspace:*",
     "@vitejs/plugin-react": "^6.0.0",
+    "jsdom": "^31.3.0",
+    "rolldown": "1.5.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.5"
   }

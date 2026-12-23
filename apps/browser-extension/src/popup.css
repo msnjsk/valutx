@@ -2,5 +2,6 @@
 @import '@vaultx/ui/styles.css';
 
 body {
-  width: 22rem;
+  width: 24rem;
+  min-height: 20rem;
 }

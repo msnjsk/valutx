@@ -2,12 +2,29 @@
   "manifest_version": 3,
   "name": "VaultX",
   "version": "0.1.0",
-  "description": "VaultX password manager (foundation build)",
+  "description": "Fills in logins from your own VaultX server. Development build, for test data only.",
   "minimum_chrome_version": "120",
   "incognito": "not_allowed",
-  "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_title": "VaultX", "default_popup": "popup.html" },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "VaultX",
+    "default_popup": "popup.html"
+  },
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-  }
+    "extension_pages": "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https: http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  },
+  "permissions": ["activeTab", "clipboardWrite", "offscreen", "scripting", "storage"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+L",
+        "mac": "Command+Shift+L"
+      }
+    }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy9L5wCE358CGle+J76/LisUgfXWpREW0orN+IFAx4gs17hucqbH2hHUJhKLwpDdV4pAvfj6DN4sL0MYb2kY+h5y4tlFpLi3Df/Lg2xvyWCRN+1maSGubGA6q+hNibbQUZjpcBd4bhwboxPEOO3jzq1/oZPSaOrwPwnZ/XULSNSAt/oN/CB8MTlc/xkfyaMStsLN+m0ELVGSIq9OFifnfLMnaLOp64iesHoiAYFgty3uCu9ztG5VLyYx3NF1fSxIqIqtX3WozmjuEAwLPrjvVwoLtMd837/MPSlNBbIYOEvlkpT7JOIy1DCEl0JVjQUuWJLdzwmoylIwrLXFO0J2sDQIDAQAB"
 }
