@@ -1,6 +1,8 @@
 import { RequestMethod } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env.js';
@@ -25,6 +27,14 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
   app.use((...args: Parameters<typeof strict>) => {
     const isDocs = env.API_DOCS_ENABLED && args[0].url?.startsWith('/api/docs');
     return isDocs ? docs(...args) : strict(...args);
+  });
+
+  app.use(cookieParser());
+
+  // Answers hold account data. nginx and browsers must not keep them.
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
   });
 
   // CORS stays disabled: the web app is same-origin. The extension's origin is added in Phase 7.

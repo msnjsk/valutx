@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { ApiErrorBody } from '@vaultx/shared-types';
 import type { Request, Response } from 'express';
+import { ApiException } from './api.exception.js';
 
 function statusOf(exception: unknown): number {
   if (exception instanceof HttpException) return exception.getStatus();
@@ -18,7 +19,7 @@ function statusOf(exception: unknown): number {
 
 /**
  * Gives every error one shape. The text comes from the status code only, because exception messages
- * can quote request input or database internals.
+ * can quote request input or database internals. ApiException adds a code from a fixed list.
  */
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
@@ -44,9 +45,10 @@ export class ErrorFilter implements ExceptionFilter {
       return;
     }
     const message = STATUS_CODES[status] ?? 'Error';
-    const body: ApiErrorBody = {
-      error: { code: message.toLowerCase().replace(/[^a-z]+/g, '_'), message, requestId },
-    };
+    const known = exception instanceof ApiException ? exception : undefined;
+    const code = known?.code ?? message.toLowerCase().replace(/[^a-z]+/g, '_');
+    const body: ApiErrorBody = { error: { code, message, requestId } };
+    if (known?.retryAfterSeconds) response.setHeader('Retry-After', known.retryAfterSeconds);
     response.status(status).json(body);
   }
 }

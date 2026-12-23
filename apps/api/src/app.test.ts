@@ -13,13 +13,16 @@ import { RedisService } from './infrastructure/redis.service.js';
 let app: NestExpressApplication;
 let logs: string[];
 const prisma = { ping: vi.fn() };
-const redis = { ping: vi.fn() };
+const redis = { ping: vi.fn(), count: vi.fn() };
 
 async function start(overrides: Record<string, string> = {}): Promise<void> {
   const env = parseEnv({
     NODE_ENV: 'test',
     DATABASE_URL: 'postgresql://unused:unused@localhost/unused',
     REDIS_URL: 'redis://localhost',
+    WEB_ORIGIN: 'https://vault.test',
+    AUTH_SECRET: 'a'.repeat(64),
+    TOTP_ENCRYPTION_KEY: 'b'.repeat(64),
     ...overrides,
   });
   logs = [];
@@ -42,6 +45,11 @@ async function start(overrides: Record<string, string> = {}): Promise<void> {
 beforeEach(async () => {
   prisma.ping.mockReset().mockResolvedValue(undefined);
   redis.ping.mockReset().mockResolvedValue(undefined);
+  const counters = new Map<string, number>();
+  redis.count.mockReset().mockImplementation((key: string) => {
+    counters.set(key, (counters.get(key) ?? 0) + 1);
+    return Promise.resolve({ count: counters.get(key), ttl: 60 });
+  });
   await start();
 });
 afterEach(() => app.close());

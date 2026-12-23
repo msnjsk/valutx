@@ -7,8 +7,10 @@ import {
 } from '@nestjs/swagger';
 import type { LivenessReport, ReadinessReport } from '@vaultx/shared-types';
 import type { Response } from 'express';
+import { Public } from '../auth/client.js';
 import { HealthService } from './health.service.js';
 
+@Public()
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {

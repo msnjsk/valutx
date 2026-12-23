@@ -15,7 +15,9 @@ const createdUsers: string[] = [];
 const blob = () => randomBytes(48);
 
 async function createVault() {
-  const user = await db.user.create({ data: { id: randomUUID(), email: `${randomUUID()}@test.invalid` } });
+  const user = await db.user.create({
+    data: { id: randomUUID(), email: `${randomUUID()}@test.invalid` },
+  });
   createdUsers.push(user.id);
   return db.vault.create({
     data: { id: randomUUID(), ownerId: user.id, wrappedVaultKey: blob() },
@@ -92,7 +94,9 @@ describe('deletion', () => {
 
 describe('check constraints', () => {
   it('rejects an email that is not normalised', async () => {
-    await expect(db.user.create({ data: { id: randomUUID(), email: 'Ada@Test.invalid' } })).rejects.toThrow();
+    await expect(
+      db.user.create({ data: { id: randomUUID(), email: 'Ada@Test.invalid' } }),
+    ).rejects.toThrow();
   });
 
   it('allows an item without ciphertext only as a tombstone', async () => {

@@ -1,0 +1,179 @@
+/** Contract of /auth and /account. Byte strings are base64url without padding. */
+import { z } from 'zod';
+import { emailSchema } from './email.js';
+
+const bytes = (length: number) =>
+  z
+    .string()
+    .length(Math.ceil((length * 4) / 3))
+    .regex(/^[\w-]+$/);
+const token = bytes(32);
+const uuid = z.uuid().toLowerCase();
+/** 32-byte key in an envelope of format version 1. */
+const wrappedKey = bytes(126);
+const timestamp = z.iso.datetime();
+
+/** From the server, so the values are not trusted: packages/crypto refuses unknown profiles. */
+const kdfSchema = z.strictObject({
+  algorithm: z.literal('argon2id'),
+  memoryKiB: z.int(),
+  iterations: z.int(),
+  parallelism: z.int(),
+});
+
+export const kdfParametersSchema = z.strictObject({ kdf: kdfSchema, kdfSalt: bytes(16) });
+export type KdfParameters = z.infer<typeof kdfParametersSchema>;
+
+/** Everything that depends on the master password. Always replaced together. */
+export const credentialsSchema = z.strictObject({
+  kdf: kdfSchema,
+  kdfSalt: bytes(16),
+  authenticationKey: bytes(32),
+  wrappedVaultKey: wrappedKey,
+});
+export type Credentials = z.infer<typeof credentialsSchema>;
+
+/** Six digits from an authenticator app, or a second-factor recovery code. */
+const secondFactorCode = z.string().trim().min(6).max(30);
+/** Entered again before a sensitive change, even when signed in. */
+const proof = { authenticationKey: bytes(32), code: secondFactorCode.optional() };
+
+export const emailRequestSchema = z.strictObject({ email: emailSchema });
+export const registrationTokenSchema = z.strictObject({ token });
+export const registrationEmailSchema = z.strictObject({ email: z.string() });
+export const registerRequestSchema = z.strictObject({
+  token,
+  /** Created by the client, because the wrapped vault key is bound to both. */
+  userId: uuid,
+  vaultId: uuid,
+  credentials: credentialsSchema,
+});
+export const loginRequestSchema = z.strictObject({
+  email: emailSchema,
+  ...proof,
+  trustDevice: z.boolean().default(false),
+});
+export const proofRequestSchema = z.strictObject(proof);
+export const changePasswordRequestSchema = z.strictObject({
+  ...proof,
+  credentials: credentialsSchema,
+});
+export const enableTwoFactorRequestSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
+export const renameDeviceRequestSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+});
+export const AUTO_LOCK_SECONDS = [60, 300, 900, 1800, 3600] as const;
+export const settingsRequestSchema = z.strictObject({
+  autoLockSeconds: z.literal([...AUTO_LOCK_SECONDS]),
+});
+export const recoveryKeyRequestSchema = z.strictObject({
+  ...proof,
+  recoveryAuthenticationKey: bytes(32),
+  wrappedVaultKey: wrappedKey,
+});
+export const startRecoveryRequestSchema = z.strictObject({
+  email: emailSchema,
+  recoveryAuthenticationKey: bytes(32),
+  code: secondFactorCode.optional(),
+});
+export const finishRecoveryRequestSchema = z.strictObject({
+  ticket: token,
+  credentials: credentialsSchema,
+});
+
+const vaultSchema = z.strictObject({
+  id: z.uuid(),
+  keyVersion: z.int().min(1),
+  wrappedVaultKey: wrappedKey,
+});
+
+/** What a signed-in client needs to unlock. Contains nothing that opens the vault by itself. */
+export const sessionSchema = z.strictObject({
+  sessionId: z.uuid(),
+  deviceId: z.uuid(),
+  user: z.strictObject({ id: z.uuid(), email: z.string() }),
+  kdf: kdfSchema,
+  kdfSalt: bytes(16),
+  vault: vaultSchema,
+  twoFactorEnabled: z.boolean(),
+  recoveryKeyCreatedAt: timestamp.nullable(),
+  autoLockSeconds: z.int(),
+});
+export type Session = z.infer<typeof sessionSchema>;
+
+export const twoFactorSetupSchema = z.strictObject({ secret: z.string(), uri: z.string() });
+export type TwoFactorSetup = z.infer<typeof twoFactorSetupSchema>;
+export const recoveryCodesSchema = z.strictObject({ codes: z.array(z.string()) });
+
+export const recoveryTicketSchema = z.strictObject({
+  ticket: token,
+  userId: z.uuid(),
+  vault: vaultSchema,
+});
+export type RecoveryTicket = z.infer<typeof recoveryTicketSchema>;
+
+export const devicesSchema = z.strictObject({
+  devices: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      name: z.string(),
+      type: z.enum(['WEB', 'BROWSER_EXTENSION', 'MOBILE']),
+      browser: z.string().nullable(),
+      os: z.string().nullable(),
+      trustedUntil: timestamp.nullable(),
+      lastActiveAt: timestamp,
+      createdAt: timestamp,
+      sessions: z.array(
+        z.strictObject({ id: z.uuid(), createdAt: timestamp, lastUsedAt: timestamp }),
+      ),
+    }),
+  ),
+});
+export type Device = z.infer<typeof devicesSchema>['devices'][number];
+
+export const ACCOUNT_EVENTS = [
+  'account.created',
+  'login.succeeded',
+  'login.failed',
+  'login.code_failed',
+  'session.ended',
+  'session.others_ended',
+  'device.added',
+  'device.renamed',
+  'device.revoked',
+  'password.changed',
+  'two_factor.enabled',
+  'two_factor.disabled',
+  'two_factor.codes_replaced',
+  'two_factor.code_used',
+  'recovery_key.created',
+  'recovery_key.removed',
+  'recovery_key.used',
+] as const;
+export type AccountEvent = (typeof ACCOUNT_EVENTS)[number];
+export const activitySchema = z.strictObject({
+  events: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      event: z.string(),
+      createdAt: timestamp,
+      ipAddress: z.string().nullable(),
+    }),
+  ),
+});
+export type Activity = z.infer<typeof activitySchema>;
+
+/** Codes that a client reacts to. All other errors carry the text of the HTTP status. */
+export const AUTH_ERROR_CODES = [
+  'invalid_credentials',
+  'second_factor_required',
+  'invalid_code',
+  'link_invalid',
+  'account_exists',
+  'registration_unavailable',
+  'recovery_expired',
+  'not_signed_in',
+  'too_many_attempts',
+  'outdated',
+] as const;
+export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];

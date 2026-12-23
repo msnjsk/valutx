@@ -17,5 +17,5 @@ export const apiErrorBodySchema = z.object({
   error: z.object({ code: z.string(), message: z.string(), requestId: z.string() }),
 }) satisfies z.ZodType<ApiErrorBody>;
 
-/** Account identifier. Normalised so that the unique index cannot be bypassed by case or padding. */
-export const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254));
+export * from './account.js';
+export { emailSchema } from './email.js';

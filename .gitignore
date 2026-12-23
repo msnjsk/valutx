@@ -13,3 +13,4 @@ backups/
 infrastructure/nginx/certs/
 *.log
 .DS_Store
+.dev-mail/
