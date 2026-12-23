@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { PageTitle } from '@/components/page-title';
 import { Folders } from '@/components/vault/folders';
 import { Generator } from '@/components/vault/generator';
+import { SecurityCentre } from '@/components/vault/security-centre';
 import { SectionItems } from '@/components/vault/section-items';
 import { findSection } from '@/lib/navigation';
 
@@ -27,6 +28,8 @@ export default async function SectionPage({ params }: Props) {
         <SectionItems slug={slug} />
       ) : slug === 'folders' ? (
         <Folders />
+      ) : slug === 'security' ? (
+        <SecurityCentre />
       ) : slug === 'generator' ? (
         <div className="max-w-xl rounded-lg border border-line bg-surface p-5">
           <Generator />

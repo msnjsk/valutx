@@ -7,6 +7,7 @@ import { openVault, passwordKeys } from '@/lib/keys';
 import { useAction } from '@/lib/use-action';
 import { useVault } from '@/lib/vault';
 import { VaultDataProvider } from '@/lib/vault-data';
+import { VaultHealthProvider } from '@/lib/vault-health';
 import { AccountCard } from './account-card';
 import { Form } from './form';
 
@@ -22,7 +23,7 @@ export function VaultGate({ children }: { children: ReactNode }) {
   if (status === 'unlocked') {
     return (
       <VaultDataProvider vaultKey={state.vaultKey} keyVersion={state.session.vault.keyVersion}>
-        {children}
+        <VaultHealthProvider>{children}</VaultHealthProvider>
       </VaultDataProvider>
     );
   }

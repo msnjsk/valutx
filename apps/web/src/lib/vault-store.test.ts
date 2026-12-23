@@ -52,6 +52,22 @@ async function reopened() {
 }
 
 describe('saving', () => {
+  it('remembers when the password changed, whatever else changes', async () => {
+    const id = await add();
+    const first = get(id).content.passwordChangedAt;
+    expect(first).toBe(get(id).content.modifiedAt);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await store.save([patchItem(get(id), { title: 'Other', favourite: true })]);
+    expect(get(id).content.passwordChangedAt).toBe(first);
+    expect(get(id).content.modifiedAt).not.toBe(first);
+    await store.save([patchItem(get(id), { values: { password: 'second' } })]);
+    expect(get(id).content.passwordChangedAt).toBe(get(id).content.modifiedAt);
+    await store.save([patchItem(get(id), { values: { username: 'ada' } })]);
+    expect(get(id).content.passwordChangedAt).toBeUndefined();
+    // The server gets no hint: the time is inside the envelope.
+    expect(JSON.stringify(calls)).not.toContain('passwordChangedAt');
+  });
+
   it('gives the same content back after a reload', async () => {
     const customFields = [{ label: 'PIN', value: '1', hidden: true }];
     const content = login({ notes: 'Zürich 🔑', customFields });

@@ -1,36 +1,32 @@
 'use client';
 import { EmptyState, Panel } from '@vaultx/ui';
-import { Clock, ListPlus, type LucideIcon, ShieldCheck, Star } from 'lucide-react';
+import { Clock, ListPlus, type LucideIcon, Star } from 'lucide-react';
 import { ServerPanel } from '@/components/server-panel';
+import { countOf } from '@/lib/health';
 import { accountOf, SORTS, typeIcon, typeLabel, websiteOf } from '@/lib/items';
 import { useVaultData } from '@/lib/vault-data';
+import { useVaultHealth } from '@/lib/vault-health';
 import type { VaultItem } from '@/lib/vault-store';
 import { WhenLoaded } from './data-notice';
 import { useItemPanel } from './item-panel';
+import { Recommendations } from './recommendations';
+import { Stats, UNKNOWN } from './stats';
 
 const SHOWN = 6;
 
 export function Dashboard() {
-  const { items, folders } = useVaultData();
-  const all = [...items.values()];
-  const live = all.filter(({ trashedAt }) => !trashedAt);
-  // Counted in the open vault. Password health belongs to the security centre, which comes later.
+  const { items } = useVaultData();
+  const { report } = useVaultHealth();
+  const live = [...items.values()].filter(({ trashedAt }) => !trashedAt);
   const stats = [
     ['Saved items', live.length],
-    ['Logins', live.filter(({ content }) => content.type === 'login').length],
-    ['Folders', folders.size],
-    ['In the trash', all.length - live.length],
+    ['Security score', report?.score ?? UNKNOWN],
+    ['Weak passwords', report ? countOf(report, 'weak') : UNKNOWN],
+    ['Reused passwords', report ? countOf(report, 'reused') : UNKNOWN],
   ] as const;
   return (
     <WhenLoaded>
-      <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
-        {stats.map(([label, value]) => (
-          <div key={label} className="flex flex-col-reverse bg-surface px-4 py-3">
-            <dt className="text-sm text-ink-muted">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <Stats values={stats} />
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <Items
           title="Recently added"
@@ -52,11 +48,7 @@ export function Dashboard() {
           icon={Star}
           empty="No favourites"
         />
-        <Panel title="Recommendations">
-          <EmptyState icon={ShieldCheck} title="Not available yet" className="py-10">
-            Weak and reused passwords will be reported here.
-          </EmptyState>
-        </Panel>
+        <Recommendations limit={5} />
       </div>
     </WhenLoaded>
   );

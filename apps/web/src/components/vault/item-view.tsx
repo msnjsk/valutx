@@ -14,10 +14,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { ADVICE } from '@/lib/advice';
 import { api } from '@/lib/api';
 import { draftOf, folderName, patchItem, typeLabel, webAddress } from '@/lib/items';
 import { useAction } from '@/lib/use-action';
 import { useVaultData } from '@/lib/vault-data';
+import { useVaultHealth } from '@/lib/vault-health';
 import type { HistoryEntry, VaultItem } from '@/lib/vault-store';
 import { ConfirmButton } from './confirm';
 import { CopyButton } from './copy-button';
@@ -35,8 +37,10 @@ export function ItemView({
   onShow: (id: string) => void;
 }) {
   const { store, folders, tags, writable } = useVaultData();
+  const { report } = useVaultHealth();
   const { busy, error, run } = useAction();
   const { content, trashedAt } = item;
+  const problems = report?.byItem.get(item.id) ?? [];
   const act = (action: () => Promise<void>) => () => void run(action);
   const tagNames = content.tagIds.flatMap((id) => tags.get(id)?.content.name ?? []);
   const folder = folderName(folders, content.folderId);
@@ -103,6 +107,16 @@ export function ItemView({
       )}
       {error && <Notice tone="bad">{error}</Notice>}
 
+      {problems.length > 0 && (
+        <Notice tone="warn">
+          {problems.map((problem) => (
+            <span key={problem} className="block">
+              {ADVICE[problem].onItem}
+            </span>
+          ))}
+        </Notice>
+      )}
+
       <dl className="divide-y divide-line rounded-lg border border-line">
         {ITEM_FIELDS[content.type].map((field) => {
           const value = content.values[field.key];
@@ -144,6 +158,8 @@ export function ItemView({
       {passwordFieldOf(content.type) && <PasswordHistory item={item} />}
       <p className="text-sm text-ink-muted">
         Created {dateTime(item.createdAt)}. Last updated {dateTime(content.modifiedAt)}.
+        {content.passwordChangedAt &&
+          ` Password last changed ${dateTime(content.passwordChangedAt)}.`}
       </p>
     </div>
   );

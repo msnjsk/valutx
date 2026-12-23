@@ -18,6 +18,7 @@ import {
   historyContentSchema,
   type ItemContent,
   itemContentSchema,
+  passwordFieldOf,
   MAX_CHANGES,
   MAX_CONTENT_BYTES,
   MAX_REQUEST_BYTES,
@@ -68,7 +69,7 @@ export interface VaultSnapshot {
   stale: boolean;
 }
 
-type Draft<T> = Omit<T, 'schemaVersion' | 'modifiedAt'>;
+type Draft<T> = Omit<T, 'schemaVersion' | 'modifiedAt' | 'passwordChangedAt'>;
 export type ItemDraft = Draft<ItemContent>;
 interface Target {
   id: string;
@@ -99,6 +100,18 @@ const EMPTY: VaultSnapshot = {
 };
 const sameIds = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && new Set([...a, ...b]).size === a.length;
+
+/** When the password field got its present value. Kept through all other changes of the item. */
+function passwordTime(
+  old: ItemContent | undefined,
+  next: ItemDraft,
+  now: string,
+): { passwordChangedAt?: string } {
+  const field = passwordFieldOf(next.type);
+  if (!field || !next.values[field]) return {};
+  const same = old?.values[field] === next.values[field];
+  return { passwordChangedAt: same ? (old.passwordChangedAt ?? old.modifiedAt) : now };
+}
 
 /** Groups that fit into one request each. The order stays. */
 function* inRequests(changes: VaultChange[]): Generator<VaultChange[]> {
@@ -290,7 +303,8 @@ export class VaultStore {
             ? edit.content.folderId
             : null;
         const tagIds = edit.content.tagIds.filter((tagId) => exists(tags, tagId));
-        const content = { ...edit.content, ...meta, folderId, tagIds };
+        const since = passwordTime(items.get(id)?.content, edit.content, meta.modifiedAt);
+        const content = { ...edit.content, ...meta, ...since, folderId, tagIds };
         const ciphertext = await this.encrypt('vault-item', id, content, itemContentSchema);
         const change = { op: 'put-item' as const, ...target, ciphertext, folderId, tagIds };
         if (!edit.oldPassword) return change;
