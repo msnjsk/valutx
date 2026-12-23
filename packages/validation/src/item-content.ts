@@ -108,6 +108,8 @@ export const itemContentSchema = z
     modifiedAt: time,
     /** Set by the client whenever the password field changes. Missing in items from before Phase 5. */
     passwordChangedAt: time.exactOptional(),
+    /** This item is the second version of another one that was changed in two places. */
+    conflictOf: id.exactOptional(),
   })
   .refine(({ type, values }) =>
     Object.keys(values).every((key) => ITEM_FIELDS[type].some((entry) => entry.key === key)),

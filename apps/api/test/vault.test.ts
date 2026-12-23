@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  devicesSchema,
   type VaultChange,
   type VaultPage,
   vaultPageSchema,
@@ -349,4 +350,31 @@ it('writes no envelope and no record id into the log', async () => {
   expect(logs).toContain('/api/v1/vault/changes');
   expect(logs).not.toContain(i.ciphertext.slice(0, 40));
   expect(logs).not.toContain(i.id);
+});
+
+describe('several devices', () => {
+  const devices = async (browser: Browser) =>
+    devicesSchema.parse((await browser.get('/account/devices')).body).devices;
+
+  it('shows when each device had the complete vault', async () => {
+    const { browser } = await api.register();
+    expect((await devices(browser))[0]?.lastSyncedAt).toBeNull();
+    await send(browser, [item()]);
+    await read(browser);
+    const [device] = await devices(browser);
+    expect(Date.now() - Date.parse(device?.lastSyncedAt ?? '')).toBeLessThan(10_000);
+    const state = await api.db.syncState.findFirstOrThrow({
+      where: { deviceId: device?.id ?? '' },
+    });
+    expect(state.lastPulledRevision).toBe(1n);
+  });
+
+  it('a revoked device can neither read nor send any more', async () => {
+    const { browser } = await api.register();
+    const id = (await devices(browser))[0]?.id ?? '';
+    await read(browser);
+    expect((await browser.send('DELETE', `/account/devices/${id}`)).status).toBe(204);
+    expect(codeOf(await browser.get('/vault/changes?since=0'))).toBe('not_signed_in');
+    expect(codeOf(await send(browser, [item()]))).toBe('not_signed_in');
+  });
 });

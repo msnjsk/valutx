@@ -215,6 +215,7 @@ export class AccountService {
       where: { userId: auth.userId, revokedAt: null },
       orderBy: { lastActiveAt: 'desc' },
       include: {
+        syncStates: { select: { lastSyncedAt: true } },
         sessions: {
           where: {
             revokedAt: null,
@@ -237,6 +238,8 @@ export class AccountService {
           ? device.trustedUntil.toISOString()
           : null,
       lastActiveAt: device.lastActiveAt.toISOString(),
+      // An account has one vault.
+      lastSyncedAt: device.syncStates[0]?.lastSyncedAt.toISOString() ?? null,
       createdAt: device.createdAt.toISOString(),
       sessions: device.sessions.map(({ id, createdAt, lastUsedAt }) => ({
         id,

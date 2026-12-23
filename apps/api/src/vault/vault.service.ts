@@ -42,7 +42,7 @@ export class VaultService {
   ) {}
 
   async changesSince(auth: AuthContext, since: number): Promise<VaultPage> {
-    return this.prisma.$transaction(
+    const { vaultId, ...result } = await this.prisma.$transaction(
       async (db) => {
         const vault = await db.vault.findUniqueOrThrow({ where: { ownerId: auth.userId } });
         const query = {
@@ -74,11 +74,23 @@ export class VaultService {
         const page = records.slice(0, PAGE_SIZE);
         const more = records.length > PAGE_SIZE;
         const last = page.at(-1)?.revision ?? since;
-        return { records: page, revision: more ? last : Number(vault.revision), more };
+        const revision = more ? last : Number(vault.revision);
+        return { vaultId: vault.id, records: page, revision, more };
       },
       // One moment for all three tables.
       { isolationLevel: 'RepeatableRead' },
     );
+    if (!result.more) {
+      // Shown in the list of devices. Nothing depends on it.
+      const { deviceId } = auth;
+      const state = { lastPulledRevision: BigInt(result.revision), lastSyncedAt: new Date() };
+      await this.prisma.syncState.upsert({
+        where: { deviceId_vaultId: { deviceId, vaultId } },
+        create: { deviceId, vaultId, ...state },
+        update: state,
+      });
+    }
+    return result;
   }
 
   /** All changes or none. Each one gets its own revision, in the given order. */

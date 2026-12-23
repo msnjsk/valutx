@@ -139,6 +139,8 @@ export const devicesSchema = z.strictObject({
       os: z.string().nullable(),
       trustedUntil: timestamp.nullable(),
       lastActiveAt: timestamp,
+      /** When it last had the complete vault. */
+      lastSyncedAt: timestamp.nullable(),
       createdAt: timestamp,
       sessions: z.array(
         z.strictObject({ id: z.uuid(), createdAt: timestamp, lastUsedAt: timestamp }),
