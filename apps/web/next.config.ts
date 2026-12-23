@@ -8,8 +8,9 @@ const config: NextConfig = {
   outputFileTracingRoot: workspaceRoot,
   turbopack: { root: workspaceRoot },
   poweredByHeader: false,
-  // CLAUDE.md holds the rules for this repository.
+  // CLAUDE.md holds the rules for this repository. Both switches are needed to stop AGENTS.md.
   agentRules: false,
+  experimental: { agentUpgrade: false },
   // Local development only. In a deployment nginx routes /api on the same origin.
   // The port is API_PORT in the root .env, which holds secrets and is therefore not loaded here.
   rewrites: async () =>
