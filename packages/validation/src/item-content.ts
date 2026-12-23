@@ -1,6 +1,6 @@
 /**
  * What is inside the ciphertext of items, folders, tags and history entries.
- * Clients only: the API must never import this file, because it never sees these values.
+ * Clients only: the API must never use this, because it never sees these values.
  * docs/security/ENCRYPTION_ARCHITECTURE.md, section 5.
  */
 import { VAULT_ITEM_TYPES, type VaultItemType } from '@vaultx/shared-types';

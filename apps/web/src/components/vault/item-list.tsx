@@ -1,6 +1,6 @@
 'use client';
 import { VAULT_ITEM_TYPES } from '@vaultx/shared-types';
-import { Button, EmptyState, Notice, SelectField, TextField } from '@vaultx/ui';
+import { Button, cn, EmptyState, Notice, SelectField, TextField } from '@vaultx/ui';
 import { MAX_CHANGES } from '@vaultx/validation';
 import { Search, Star } from 'lucide-react';
 import { type DragEvent, type ReactNode, useMemo, useState } from 'react';
@@ -26,6 +26,15 @@ import { useItemPanel } from './item-panel';
 
 /** Rows drawn at once. More follow on request, so that large vaults stay quick. */
 const STEP = 200;
+type Column = 'category' | 'account' | 'website' | 'folder' | 'date';
+/** By the width of the table, not of the window: on the folder page it has less room. */
+const COLUMNS: { key: Column; label: string; className: string }[] = [
+  { key: 'account', label: 'Account', className: 'hidden @xl:table-cell' },
+  { key: 'website', label: 'Website', className: 'hidden @2xl:table-cell' },
+  { key: 'folder', label: 'Folder', className: 'hidden @3xl:table-cell' },
+  { key: 'category', label: 'Category', className: 'hidden @4xl:table-cell' },
+  { key: 'date', label: 'Last updated', className: 'hidden w-32 @md:table-cell' },
+];
 export const DRAG_TYPE = 'application/x-vaultx-items';
 
 export function ItemList({
@@ -86,14 +95,17 @@ export function ItemList({
     event.dataTransfer.setData(DRAG_TYPE, JSON.stringify(ids));
     event.dataTransfer.effectAllowed = 'move';
   };
-  const columns = [
-    'Name',
-    ...(itemType ? [] : ['Category']),
-    'Account',
-    'Website',
-    ...(showFolder ? ['Folder'] : []),
-    trash ? 'Deleted' : 'Last updated',
-  ];
+  const columns = COLUMNS.filter(
+    ({ key }) => (key !== 'category' || !itemType) && (key !== 'folder' || showFolder),
+  );
+  const cells: Record<Column, (item: VaultItem) => string> = {
+    category: ({ content }) => typeLabel(content.type),
+    account: accountOf,
+    website: websiteOf,
+    folder: ({ content }) => folderName(folders, content.folderId),
+    date: ({ trashedAt, content }) =>
+      new Date(trashedAt ?? content.modifiedAt).toLocaleDateString(),
+  };
 
   return (
     <>
@@ -156,9 +168,9 @@ export function ItemList({
       {chosen.length > 0 && (
         <BulkBar items={chosen} trash={trash} onDone={() => setSelected(new Set())} />
       )}
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="@container overflow-hidden rounded-lg border border-line bg-surface">
         <table className="w-full table-fixed text-left text-sm">
-          <thead className="max-md:sr-only">
+          <thead>
             <tr className="border-b border-line text-ink-muted">
               <th scope="col" className="w-11 py-2.5 pl-4">
                 <input
@@ -171,18 +183,20 @@ export function ItemList({
                   }
                 />
               </th>
-              {columns.map((name) => (
-                <th key={name} scope="col" className="px-3 py-2.5 font-medium">
-                  {name}
+              <th scope="col" className="px-3 py-2.5 font-medium @xl:w-2/5">
+                Name
+              </th>
+              {columns.map(({ key, label, className }) => (
+                <th key={key} scope="col" className={cn('px-3 py-2.5 font-medium', className)}>
+                  {key === 'date' && trash ? 'Deleted' : label}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {found.slice(0, limit).map((item) => {
-              const { id, content, trashedAt } = item;
+              const { id, content } = item;
               const Icon = typeIcon(content.type);
-              const cell = 'truncate px-3 text-ink-muted max-md:hidden';
               return (
                 <tr
                   key={id}
@@ -203,7 +217,7 @@ export function ItemList({
                     <button
                       type="button"
                       onClick={() => show(id)}
-                      className="flex w-full items-center gap-2.5 py-2.5 text-left"
+                      className="flex max-w-full items-center gap-2.5 py-2.5 text-left"
                     >
                       {Icon && <Icon aria-hidden className="size-4 shrink-0 text-ink-muted" />}
                       <span className="min-w-0">
@@ -216,19 +230,17 @@ export function ItemList({
                             />
                           )}
                         </span>
-                        <span className="block truncate text-ink-muted md:hidden">
+                        <span className="block truncate text-ink-muted @xl:hidden">
                           {accountOf(item) || websiteOf(item) || typeLabel(content.type)}
                         </span>
                       </span>
                     </button>
                   </td>
-                  {!itemType && <td className={cell}>{typeLabel(content.type)}</td>}
-                  <td className={cell}>{accountOf(item)}</td>
-                  <td className={cell}>{websiteOf(item)}</td>
-                  {showFolder && <td className={cell}>{folderName(folders, content.folderId)}</td>}
-                  <td className={cell}>
-                    {new Date(trashedAt ?? content.modifiedAt).toLocaleDateString()}
-                  </td>
+                  {columns.map(({ key, className }) => (
+                    <td key={key} className={cn('truncate px-3 text-ink-muted', className)}>
+                      {cells[key](item)}
+                    </td>
+                  ))}
                 </tr>
               );
             })}

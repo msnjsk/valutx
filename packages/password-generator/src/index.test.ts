@@ -95,7 +95,7 @@ describe('custom characters', () => {
   it('may be outside the basic plane without being cut in half', () => {
     const password = generatePassword({ length: 8, ...only, custom: '🔑🔒' });
     expect([...password]).toHaveLength(8);
-    expect(password.isWellFormed()).toBe(true);
+    expect(password).not.toMatch(/\p{Surrogate}/u);
   });
 });
 

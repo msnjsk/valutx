@@ -1,4 +1,5 @@
 'use client';
+import type { VaultItemType } from '@vaultx/shared-types';
 import {
   Button,
   Dialog,
@@ -12,7 +13,7 @@ import {
   Tooltip,
 } from '@vaultx/ui';
 import { Bell, CircleUserRound, Lock, Menu as MenuIcon, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { typeLabel } from '@/lib/items';
 import { ITEM_TYPE_NAV } from '@/lib/navigation';
@@ -44,6 +45,7 @@ function MobileNav() {
 function QuickAdd() {
   const { writable } = useVaultData();
   const { create } = useItemPanel();
+  const chosen = useRef<VaultItemType>(undefined);
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -52,12 +54,26 @@ function QuickAdd() {
           <span className="hidden sm:inline">Add item</span>
         </Button>
       </MenuTrigger>
-      <MenuContent>
+      <MenuContent
+        onCloseAutoFocus={(event) => {
+          // Only now: an open menu keeps the focus, and the form needs it.
+          if (!chosen.current) return;
+          event.preventDefault();
+          create(chosen.current);
+          chosen.current = undefined;
+        }}
+      >
         {!writable && <MenuNote>This server does not store vault items yet.</MenuNote>}
         {ITEM_TYPE_NAV.map(
           ({ itemType, icon: Icon }) =>
             itemType && (
-              <MenuItem key={itemType} disabled={!writable} onSelect={() => create(itemType)}>
+              <MenuItem
+                key={itemType}
+                disabled={!writable}
+                onSelect={() => {
+                  chosen.current = itemType;
+                }}
+              >
                 <Icon aria-hidden />
                 {typeLabel(itemType)}
               </MenuItem>

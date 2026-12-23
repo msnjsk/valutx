@@ -4,6 +4,7 @@ import type { Session } from '@vaultx/validation';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
 import { VaultGate } from '@/components/account/vault-gate';
+import { SecuritySettings } from '@/components/settings/security-settings';
 import { accountWith, type Call, fakeVault, stubServer, wrapper } from '@/testing';
 import { Folders } from './folders';
 import { Generator } from './generator';
@@ -103,6 +104,8 @@ it('moves to the trash, restores, and asks before deleting for good', async () =
   await user.click(screen.getByRole('button', { name: 'Add item' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Secure note' }));
   const form = await dialog('New secure note');
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  expect(document.activeElement).toBe(form.getByLabelText('Name'));
   await user.type(form.getByLabelText('Name'), 'Plan');
   await user.click(form.getByRole('button', { name: 'Save' }));
   const view = await dialog('Plan');
@@ -178,4 +181,19 @@ it('generates passwords and passphrases', async () => {
   await waitFor(() =>
     expect(values().some((text) => /^([a-z]+-){5}[a-z]+$/.test(text))).toBe(true),
   );
+}, 30_000);
+
+it('saves how long the trash and the clipboard keep things', async () => {
+  server.routes['PATCH /account/settings'] = (body) => {
+    session = { ...session, ...(JSON.parse(body) as Partial<Session>) };
+    return { status: 204 };
+  };
+  await open(<SecuritySettings />);
+  await user.selectOptions(screen.getByLabelText('Delete after'), '7 days');
+  await waitFor(() => expect(screen.getByLabelText('Delete after')).toHaveProperty('value', '7'));
+  await user.selectOptions(screen.getByLabelText('Keep'), 'None');
+  await waitFor(() => expect(screen.getByLabelText('Keep')).toHaveProperty('value', '0'));
+  await user.selectOptions(screen.getByLabelText('Clear after'), '15 seconds');
+  await waitFor(() => expect(session.clipboardClearSeconds).toBe(15));
+  expect(session).toMatchObject({ trashRetentionDays: 7, passwordHistoryLimit: 0 });
 }, 30_000);

@@ -78,7 +78,7 @@ describe('clipboard', () => {
   });
   const stub = () => {
     vi.useFakeTimers();
-    const writeText = vi.fn(async (_text: string) => undefined);
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue();
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     return writeText;
   };
