@@ -3,7 +3,7 @@
  *
  * PHASE 1 STATUS: there is deliberately no encryption, decryption or key derivation here. The
  * package holds the vocabulary of the *draft* protocol so other packages can be designed against
- * it. See docs/security/THREAT_MODEL.md, "Open cryptographic decisions".
+ * it. See docs/security/THREAT_MODEL.md, section 5, and ENCRYPTION_ARCHITECTURE.md.
  *
  * Do not add a stub that returns its input or a fixed key. Code that needs encryption must fail
  * to compile until Phase 2 provides it.

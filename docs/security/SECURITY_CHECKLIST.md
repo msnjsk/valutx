@@ -1,0 +1,41 @@
+# Security checklist
+
+A box is ticked only when a named test or a dated review proves it. An intention is not a tick.
+
+## Gate A: before encryption code is written
+
+- [ ] The owner has approved the decisions in [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)
+
+## Gate B: before `packages/crypto` counts as finished
+
+- [ ] Every row of the test plan (specification, section 10) has a passing test
+- [ ] Test vectors are committed, and a second implementation gives the same results
+- [ ] No other package calls `crypto.subtle` or an encryption library (lint rule)
+- [ ] No `Math.random()` in the repository (lint rule)
+- [ ] The worker policy works in Chromium, Firefox and Safari; the page policy is not looser than before
+- [ ] Without WebAssembly or without HTTPS there is an error and no fallback
+- [ ] Argon2id is measured on a low-end phone and an old laptop
+- [ ] The library version is pinned, and its integrity hash is in the lock file
+
+## Gate C: before vault data is stored (Phase 4)
+
+- [ ] A person who did not write the design has reviewed it; name and date are recorded here
+- [ ] The findings of that review are closed or accepted in the threat model
+- [ ] Marker secrets do not appear in the traffic, database, logs or browser storage of a full session
+- [ ] A client refuses changed KDF parameters, swapped records and old formats from a hostile test server
+- [ ] The warning about lost passwords is shown at registration
+
+## Gate D: before real secrets are stored (Phase 9)
+
+- [ ] Independent review of the implementation
+- [ ] Penetration test
+- [ ] Backup and restore tested with encrypted data
+- [ ] Only after this: statements such as "zero-knowledge" in the product or the documentation
+
+## For every change that touches secrets
+
+- [ ] No password, key or decrypted value in logs, errors, URLs or persistent storage
+- [ ] No plaintext column and no endpoint that returns decrypted data
+- [ ] New ciphertext has its own purpose and context, and a test that swaps it with another record
+- [ ] Decrypted websites are not sent to the server, not even for icons
+- [ ] The threat model and the specification still describe the code

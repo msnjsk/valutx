@@ -3,8 +3,10 @@
 Self-hosted password manager. Security and data integrity come before speed. Read
 `docs/architecture/SYSTEM_ARCHITECTURE.md` and `docs/security/THREAT_MODEL.md` before design changes.
 
-**Current state: Phase 1 done. No encryption exists.** Work one phase at a time, when asked. Phase 2
-starts with decisions D1 to D7 in the threat model; its design needs a review before vault storage.
+**Current state: Phase 1 done, Phase 2 designed. No encryption exists.** The proposal is
+`docs/security/ENCRYPTION_ARCHITECTURE.md`. Write no encryption code until the owner approves it
+(Gate A in `SECURITY_CHECKLIST.md`), and store no vault data before Gate C. Work one phase at a time,
+when asked.
 
 ## Commands
 
