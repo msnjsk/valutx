@@ -8,6 +8,7 @@ import {
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../infrastructure/prisma.service.js';
+import { VaultService } from '../vault/vault.service.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -23,6 +24,7 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
 
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(VaultService) private readonly vault: VaultService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -48,5 +50,6 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
     await this.prisma.auditLog.deleteMany({
       where: { createdAt: { lt: daysAgo(AUDIT_RETENTION_DAYS) } },
     });
+    await this.vault.purgeExpired(now);
   }
 }

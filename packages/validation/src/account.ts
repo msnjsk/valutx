@@ -63,9 +63,16 @@ export const renameDeviceRequestSchema = z.strictObject({
   name: z.string().trim().min(1).max(100),
 });
 export const AUTO_LOCK_SECONDS = [60, 300, 900, 1800, 3600] as const;
+export const TRASH_RETENTION_DAYS = [7, 30, 90, 365] as const;
+export const PASSWORD_HISTORY_LIMITS = [0, 5, 20, 50] as const;
+export const CLIPBOARD_CLEAR_SECONDS = [15, 30, 60, 120] as const;
 export const settingsRequestSchema = z.strictObject({
-  autoLockSeconds: z.literal([...AUTO_LOCK_SECONDS]),
+  autoLockSeconds: z.literal([...AUTO_LOCK_SECONDS]).exactOptional(),
+  trashRetentionDays: z.literal([...TRASH_RETENTION_DAYS]).exactOptional(),
+  passwordHistoryLimit: z.literal([...PASSWORD_HISTORY_LIMITS]).exactOptional(),
+  clipboardClearSeconds: z.literal([...CLIPBOARD_CLEAR_SECONDS]).exactOptional(),
 });
+export type Settings = z.infer<typeof settingsRequestSchema>;
 export const recoveryKeyRequestSchema = z.strictObject({
   ...proof,
   recoveryAuthenticationKey: bytes(32),
@@ -98,6 +105,11 @@ export const sessionSchema = z.strictObject({
   twoFactorEnabled: z.boolean(),
   recoveryKeyCreatedAt: timestamp.nullable(),
   autoLockSeconds: z.int(),
+  trashRetentionDays: z.int(),
+  passwordHistoryLimit: z.int(),
+  clipboardClearSeconds: z.int(),
+  /** `closed`: nothing can be saved. `test`: development, for test data only. */
+  vaultStorage: z.enum(['closed', 'test', 'open']),
 });
 export type Session = z.infer<typeof sessionSchema>;
 
@@ -175,5 +187,7 @@ export const AUTH_ERROR_CODES = [
   'not_signed_in',
   'too_many_attempts',
   'outdated',
+  'vault_closed',
+  'vault_full',
 ] as const;
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];

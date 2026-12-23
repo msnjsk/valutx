@@ -4,7 +4,10 @@ import type { Session } from '@vaultx/validation';
 import { ApiException } from '../common/api.exception.js';
 import { toBase64Url } from '../common/zod.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { ENV } from '../config/config.module.js';
+import type { Env } from '../config/env.js';
 import { PrismaService } from '../infrastructure/prisma.service.js';
+import { vaultStorage } from '../vault/storage.js';
 import { audit } from './audit.js';
 import type { AuthContext, ClientInfo } from './client.js';
 import { deviceName } from './client.js';
@@ -24,7 +27,10 @@ export interface OpenedSession {
 
 @Injectable()
 export class SessionService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
 
   /** Every condition is checked on every request, so a revocation works at once. */
   async authenticate(token: string): Promise<AuthContext | null> {
@@ -199,6 +205,10 @@ export class SessionService {
       twoFactorEnabled: Boolean(user.twoFactor?.enabledAt),
       recoveryKeyCreatedAt: user.recoveryConfigs[0]?.createdAt.toISOString() ?? null,
       autoLockSeconds: user.securitySettings?.autoLockSeconds ?? 300,
+      trashRetentionDays: user.securitySettings?.trashRetentionDays ?? 30,
+      passwordHistoryLimit: user.securitySettings?.passwordHistoryLimit ?? 20,
+      clipboardClearSeconds: user.securitySettings?.clipboardClearSeconds ?? 30,
+      vaultStorage: vaultStorage(this.env),
     };
   }
 }

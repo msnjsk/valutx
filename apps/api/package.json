@@ -27,6 +27,7 @@
     "@vaultx/shared-types": "workspace:*",
     "@vaultx/validation": "workspace:*",
     "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
     "helmet": "^9.0.0",
     "ioredis": "^6.2.0",
     "nestjs-pino": "^5.3.2",

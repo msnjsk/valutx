@@ -1,7 +1,4 @@
-/**
- * Random password generation from the platform CSPRNG.
- * Passphrases, strength estimation and the generator screen belong to Phase 4.
- */
+/** Random passwords and passphrases from the platform CSPRNG. */
 
 export const CHARACTER_SETS = {
   lowercase: 'abcdefghijklmnopqrstuvwxyz',
@@ -21,6 +18,8 @@ export interface PasswordOptions {
   digits?: boolean;
   symbols?: boolean;
   excludeAmbiguous?: boolean;
+  /** Further characters, as one more set. */
+  custom?: string;
 }
 
 /** Fills the array with random values. Injectable only so tests can check bias handling. */
@@ -44,19 +43,23 @@ export function randomInt(bound: number, random: RandomSource = systemRandom): n
   }
 }
 
-function pick(characters: string): string {
-  return characters.charAt(randomInt(characters.length));
+function pick<T>(values: readonly T[]): T {
+  return values[randomInt(values.length)] as T;
 }
 
 function selectedSets(options: PasswordOptions): string[] {
   const names = Object.keys(CHARACTER_SETS) as (keyof typeof CHARACTER_SETS)[];
-  return names
-    .filter((name) => options[name] ?? true)
-    .map((name) =>
+  const sets = names.filter((name) => options[name] ?? true).map((name) => CHARACTER_SETS[name]);
+  // A character that is in two sets would be drawn twice as often, so each stays in one only.
+  const seen = new Set(sets.join(''));
+  const custom = [...new Set(options.custom)].filter((c) => !seen.has(c) && !/\s/.test(c)).join('');
+  return [...sets, custom]
+    .map((set) =>
       options.excludeAmbiguous
-        ? [...CHARACTER_SETS[name]].filter((c) => !AMBIGUOUS_CHARACTERS.includes(c)).join('')
-        : CHARACTER_SETS[name],
-    );
+        ? [...set].filter((c) => !AMBIGUOUS_CHARACTERS.includes(c)).join('')
+        : set,
+    )
+    .filter((set) => set.length > 0);
 }
 
 /** Generates a password holding at least one character from every enabled set. */
@@ -72,10 +75,10 @@ export function generatePassword(options: PasswordOptions): string {
 
   // Draw whole passwords until one satisfies every set. Unlike forcing one character per set and
   // shuffling, this keeps the result uniform over all passwords that meet the constraint.
-  const pool = sets.join('');
+  const pool = [...sets.join('')];
   for (;;) {
     const password = Array.from({ length }, () => pick(pool)).join('');
-    if (sets.every((set) => [...password].some((c) => set.includes(c)))) return password;
+    if (sets.every((set) => [...set].some((c) => password.includes(c)))) return password;
   }
 }
 
@@ -84,5 +87,46 @@ export function generatePassword(options: PasswordOptions): string {
  * about one bit for the default sets at length 8 and a quarter of a bit at length 16.
  */
 export function maximumEntropyBits(options: PasswordOptions): number {
-  return options.length * Math.log2(selectedSets(options).join('').length);
+  return options.length * Math.log2([...selectedSets(options).join('')].length);
+}
+
+export const MIN_WORDS = 3;
+export const MAX_WORDS = 20;
+/** The size of a diceware list. A shorter one would make weak passphrases without a sign of it. */
+const MIN_LIST_SIZE = 7776;
+
+export interface PassphraseOptions {
+  /** The app supplies the list, so that this package stays small. */
+  list: readonly string[];
+  words: number;
+  separator: string;
+  capitalise?: boolean;
+  /** Adds one digit to one of the words. Some websites ask for it. */
+  digit?: boolean;
+}
+
+function checkPassphrase({ list, words }: PassphraseOptions): void {
+  if (!Number.isInteger(words) || words < MIN_WORDS || words > MAX_WORDS) {
+    throw new RangeError(`words must be an integer between ${MIN_WORDS} and ${MAX_WORDS}`);
+  }
+  if (new Set(list).size < MIN_LIST_SIZE || new Set(list).size !== list.length) {
+    throw new RangeError('the word list is too short or has repeated words');
+  }
+}
+
+export function generatePassphrase(options: PassphraseOptions): string {
+  checkPassphrase(options);
+  const words = Array.from({ length: options.words }, () => {
+    const word = pick(options.list);
+    return options.capitalise ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+  });
+  if (options.digit) words[randomInt(words.length)] += String(randomInt(10));
+  return words.join(options.separator);
+}
+
+/** From the words only: capitals and the separator are not random. */
+export function passphraseEntropyBits(options: PassphraseOptions): number {
+  checkPassphrase(options);
+  const digit = options.digit ? Math.log2(10 * options.words) : 0;
+  return options.words * Math.log2(options.list.length) + digit;
 }

@@ -19,3 +19,5 @@ export const apiErrorBodySchema = z.object({
 
 export * from './account.js';
 export { emailSchema } from './email.js';
+export * from './item-content.js';
+export * from './vault.js';

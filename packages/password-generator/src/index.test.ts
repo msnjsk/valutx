@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   AMBIGUOUS_CHARACTERS,
   CHARACTER_SETS,
+  generatePassphrase,
   generatePassword,
   maximumEntropyBits,
+  passphraseEntropyBits,
   randomInt,
 } from './index.js';
 
@@ -77,4 +79,56 @@ describe('generatePassword', () => {
 it('computes maximum entropy from the pool size', () => {
   const digitsOnly = { lowercase: false, uppercase: false, symbols: false };
   expect(maximumEntropyBits({ length: 10, ...digitsOnly })).toBeCloseTo(33.22, 2);
+});
+
+describe('custom characters', () => {
+  const only = { lowercase: false, uppercase: false, digits: false, symbols: false };
+
+  it('are used, and count once even if repeated or already in another set', () => {
+    expect(generatePassword({ length: 20, ...only, custom: 'äß' })).toMatch(/^[äß]{20}$/);
+    expect(maximumEntropyBits({ length: 10, ...only, digits: true, custom: '0112' })).toBeCloseTo(
+      10 * Math.log2(10),
+    );
+    expect(maximumEntropyBits({ length: 10, ...only, custom: 'aabb  ' })).toBeCloseTo(10);
+  });
+
+  it('may be outside the basic plane without being cut in half', () => {
+    const password = generatePassword({ length: 8, ...only, custom: '🔑🔒' });
+    expect([...password]).toHaveLength(8);
+    expect(password.isWellFormed()).toBe(true);
+  });
+});
+
+describe('passphrases', () => {
+  const list = Array.from({ length: 7776 }, (_, index) => `w${index}x`);
+
+  it('take words from the list, with the separator', () => {
+    const words = generatePassphrase({ list, words: 6, separator: '-' }).split('-');
+    expect(words).toHaveLength(6);
+    expect(words.every((word) => list.includes(word))).toBe(true);
+  });
+
+  it('can have capitals and one digit', () => {
+    const text = generatePassphrase({
+      list,
+      words: 4,
+      separator: ' ',
+      capitalise: true,
+      digit: true,
+    });
+    expect(text.split(' ').every((word) => word.startsWith('W'))).toBe(true);
+    expect(text.match(/x\d/g)).toHaveLength(1);
+  });
+
+  it('report the entropy of the words', () => {
+    expect(passphraseEntropyBits({ list, words: 6, separator: '-' })).toBeCloseTo(77.55, 2);
+  });
+
+  it('refuse short lists, repeated words and too few words', () => {
+    const make = (options: object) => () =>
+      generatePassphrase({ list, words: 4, separator: '-', ...options });
+    expect(make({ list: list.slice(1) })).toThrow(/too short/);
+    expect(make({ list: [...list, 'w0x'] })).toThrow(/repeated/);
+    expect(make({ words: 2 })).toThrow(RangeError);
+  });
 });

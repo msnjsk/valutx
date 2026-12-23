@@ -8,8 +8,11 @@
  * Deriving keys from the master password is in `@vaultx/crypto/password`.
  */
 
-/** Checked by apps to decide whether vault features may be enabled. */
-export const CRYPTO_PROTOCOL_STATUS = 'v1-not-reviewed' as const;
+/**
+ * The API stores vault data in production only when this says "reviewed". Change it only together with
+ * the entry about the review in Gate C.
+ */
+export const CRYPTO_PROTOCOL_STATUS: 'v1-not-reviewed' | 'v1-reviewed' = 'v1-not-reviewed';
 
 export { ENVELOPE_OVERHEAD } from './envelope.js';
 export { CryptoError, type CryptoErrorCode } from './errors.js';
@@ -37,6 +40,7 @@ export {
   type WrappingKey,
 } from './keys.js';
 export { MAX_PADDED_PLAINTEXT } from './padding.js';
+export { currentTotpCode, readTotpKey } from './totp.js';
 import { createRecoveryKey as createWithRandom, type RecoveryKeys } from './recovery.js';
 
 /** The random source is fixed here; only tests inside the package can replace it. */

@@ -12,6 +12,7 @@ import type {
   Device,
   proofRequestSchema,
   recoveryKeyRequestSchema,
+  Settings,
   TwoFactorSetup,
 } from '@vaultx/validation';
 import type { z } from 'zod';
@@ -30,6 +31,7 @@ import { PrismaService } from '../infrastructure/prisma.service.js';
 import { RateLimiter } from '../infrastructure/rate-limiter.js';
 import { Mailer } from '../mail/mailer.js';
 import * as messages from '../mail/messages.js';
+import { trimHistory } from '../vault/vault.service.js';
 
 type Proof = z.infer<typeof proofRequestSchema>;
 
@@ -302,12 +304,15 @@ export class AccountService {
     return { events };
   }
 
-  async updateSettings(auth: AuthContext, settings: { autoLockSeconds: number }): Promise<void> {
+  async updateSettings(auth: AuthContext, settings: Settings): Promise<void> {
     const { userId } = auth;
     await this.prisma.userSecuritySettings.upsert({
       where: { userId },
       create: { userId, ...settings },
       update: settings,
     });
+    if (settings.passwordHistoryLimit !== undefined) {
+      await trimHistory(this.prisma, userId, settings.passwordHistoryLimit);
+    }
   }
 }

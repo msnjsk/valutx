@@ -13,6 +13,7 @@ import type { Env } from './config/env.js';
 import { HealthModule } from './health/health.module.js';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { RateLimitGuard } from './infrastructure/rate-limiter.js';
+import { VaultModule } from './vault/vault.module.js';
 
 @Module({})
 export class AppModule {
@@ -26,6 +27,7 @@ export class AppModule {
         HealthModule,
         AuthModule,
         AccountModule,
+        VaultModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },

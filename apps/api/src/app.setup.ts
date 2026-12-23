@@ -1,8 +1,9 @@
 import { RequestMethod } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { MAX_REQUEST_BYTES } from '@vaultx/validation';
 import cookieParser from 'cookie-parser';
-import type { NextFunction, Request, Response } from 'express';
+import { json, type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env.js';
@@ -29,6 +30,12 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
     return isDocs ? docs(...args) : strict(...args);
   });
 
+  // Changes to the vault can carry long notes. All other requests stay at 100 KB. The wrapper is
+  // needed: Nest looks for a parser by its name and would leave out its own.
+  const largeBody = json({ limit: MAX_REQUEST_BYTES });
+  app.use('/api/v1/vault/changes', (req: Request, res: Response, next: NextFunction) =>
+    largeBody(req, res, next),
+  );
   app.use(cookieParser());
 
   // Answers hold account data. nginx and browsers must not keep them.

@@ -10,6 +10,8 @@ const STATUS: Record<AuthErrorCode, HttpStatus> = {
   recovery_expired: HttpStatus.BAD_REQUEST,
   account_exists: HttpStatus.CONFLICT,
   outdated: HttpStatus.CONFLICT,
+  vault_full: HttpStatus.CONFLICT,
+  vault_closed: HttpStatus.SERVICE_UNAVAILABLE,
   registration_unavailable: HttpStatus.SERVICE_UNAVAILABLE,
   too_many_attempts: HttpStatus.TOO_MANY_REQUESTS,
 };
