@@ -15,16 +15,16 @@ import {
 } from 'react';
 import { api, onSignedOut } from './api';
 import { clearClipboard } from './clipboard';
-import { LocalError } from './errors';
 import {
   closeCopies,
   countPending,
   deleteCopy,
   isSignOutOwed,
+  LocalError,
   rememberSession,
   savedSession,
   setSignOutOwed,
-} from './offline-copy';
+} from '@vaultx/vault-client';
 import { removeShell } from './shell';
 
 /** The vault key exists only in this state: not extractable, and gone after a reload. */

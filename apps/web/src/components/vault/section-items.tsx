@@ -2,10 +2,9 @@
 import { Button } from '@vaultx/ui';
 import { Plus } from 'lucide-react';
 import { useMemo } from 'react';
-import { typeLabel } from '@/lib/items';
+import { typeLabel, type VaultItem } from '@vaultx/vault-client';
 import type { NavItem } from '@/lib/navigation';
 import { useVaultData } from '@/lib/vault-data';
-import type { VaultItem } from '@/lib/vault-store';
 import { ConfirmButton } from './confirm';
 import { WhenLoaded } from './data-notice';
 import { ItemList } from './item-list';

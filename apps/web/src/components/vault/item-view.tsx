@@ -16,12 +16,19 @@ import {
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ADVICE } from '@/lib/advice';
 import { api } from '@/lib/api';
-import { draftOf, folderName, patchItem, typeLabel, webAddress } from '@/lib/items';
-import { without } from '@/lib/pending';
+import {
+  draftOf,
+  folderName,
+  type HistoryEntry,
+  patchItem,
+  typeLabel,
+  type VaultItem,
+  webAddress,
+  without,
+} from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useVaultData } from '@/lib/vault-data';
 import { useVaultHealth } from '@/lib/vault-health';
-import type { HistoryEntry, VaultItem } from '@/lib/vault-store';
 import { ConfirmButton } from './confirm';
 import { CopyButton } from './copy-button';
 

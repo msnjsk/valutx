@@ -2,7 +2,8 @@
 import { cn, Dialog, DialogContent, DialogTrigger } from '@vaultx/ui';
 import { type LucideIcon, Search } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { accountOf, searchItems, SORTS, typeIcon, typeLabel, websiteOf } from '@/lib/items';
+import { accountOf, searchItems, SORTS, typeLabel, websiteOf } from '@vaultx/vault-client';
+import { typeIcon } from '@/lib/navigation';
 import { goTo } from '@/lib/navigate';
 import { NAV_ITEMS } from '@/lib/navigation';
 import { useVaultData } from '@/lib/vault-data';

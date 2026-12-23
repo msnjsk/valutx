@@ -2,7 +2,7 @@
  * Copies a value and empties the clipboard later. Limits: a clipboard manager may keep its own copy,
  * and a page cannot see whether something else was copied in another program since.
  */
-import { LocalError } from './errors';
+import { LocalError } from '@vaultx/vault-client';
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pending = false;

@@ -21,11 +21,16 @@ import {
 import { Plus, Trash2, WandSparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Form } from '@/components/account/form';
-import { hasCode } from '@/lib/errors';
-import { byName, changeItem, folderTree } from '@/lib/items';
+import {
+  byName,
+  changeItem,
+  folderTree,
+  hasCode,
+  type ItemDraft,
+  type VaultItem,
+} from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useVaultData } from '@/lib/vault-data';
-import type { ItemDraft, VaultItem } from '@/lib/vault-store';
 import { ratePassword, type Rating } from '@/lib/words';
 import { Generator } from './generator';
 

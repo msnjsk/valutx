@@ -228,3 +228,5 @@ export function findPage(pathname: string): VaultPageInfo | undefined {
   const section = second === undefined && NAV_ITEMS.find(({ href }) => href === `/${first}`);
   return section ? { kind: 'section', title: section.label, section } : undefined;
 }
+export const typeIcon = (type: VaultItemType) =>
+  ITEM_TYPE_NAV.find((entry) => entry.itemType === type)?.icon;

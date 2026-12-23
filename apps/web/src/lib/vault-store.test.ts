@@ -1,9 +1,18 @@
 import { encryptRecord, type VaultKey } from '@vaultx/crypto';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Call, fakeVault, stubServer } from '@/testing';
-import { createAccountKeys } from './keys';
-import { changeItem, draftOf, emptyDraft, patchItem, removeFolder, removeTag } from './items';
-import { type ItemDraft, VaultStore } from './vault-store';
+import {
+  changeItem,
+  createAccountKeys,
+  draftOf,
+  emptyDraft,
+  type ItemDraft,
+  patchItem,
+  removeFolder,
+  removeTag,
+  VaultStore,
+} from '@vaultx/vault-client';
+import { api } from './api';
 
 let key: VaultKey;
 beforeAll(async () => {
@@ -18,7 +27,7 @@ let store: VaultStore;
 beforeEach(async () => {
   server = fakeVault();
   calls = stubServer(server.routes);
-  store = new VaultStore(key, 1);
+  store = new VaultStore(api, key, 1);
   await store.load();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -46,7 +55,7 @@ function get(id: string) {
 }
 /** What another device, or the same one after a reload, would see. */
 async function reopened() {
-  const other = new VaultStore(key, 1);
+  const other = new VaultStore(api, key, 1);
   await other.load();
   return other.snapshot();
 }
@@ -260,7 +269,7 @@ describe('a server that is not honest', () => {
     server.routes['GET /vault/changes'] = () => ({
       json: { records: [], revision: 0, more: true },
     });
-    const other = new VaultStore(key, 1);
+    const other = new VaultStore(api, key, 1);
     await other.load();
     expect(other.snapshot().status).toBe('failed');
   });

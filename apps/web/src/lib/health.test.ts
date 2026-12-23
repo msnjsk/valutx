@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { recommendations } from './advice';
 import { analyse, guessableWords, type HealthReport, passwordOf, type Problem } from './health';
-import { emptyDraft } from './items';
+import { emptyDraft, type ItemDraft, type VaultItem } from '@vaultx/vault-client';
 import { guessesLog10 } from './password-strength';
-import type { ItemDraft, VaultItem } from './vault-store';
 
 const now = Date.parse('2026-12-23T00:00:00Z');
 const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString();

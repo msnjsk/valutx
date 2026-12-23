@@ -1,7 +1,7 @@
 'use client';
 import { Button, Dialog, DialogContent, Notice } from '@vaultx/ui';
 import { type ReactNode, useState } from 'react';
-import { LocalError } from '@/lib/errors';
+import { LocalError } from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useVault } from '@/lib/vault';
 

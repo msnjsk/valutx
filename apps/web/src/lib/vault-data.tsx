@@ -8,10 +8,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { openCopy, readSeen } from './offline-copy';
+import { openCopy, readSeen, type VaultSnapshot, VaultStore } from '@vaultx/vault-client';
+import { api } from './api';
 import { installShell } from './shell';
 import { useVault } from './vault';
-import { type VaultSnapshot, VaultStore } from './vault-store';
 
 const StoreContext = createContext<VaultStore | null>(null);
 
@@ -45,7 +45,7 @@ export function VaultDataProvider({
     const start = async () => {
       const [copy, seen] = await Promise.all([openCopy(vaultId), readSeen(vaultId)]);
       if (!isActive) return;
-      created = new VaultStore(vaultKey, keyVersion, copy, seen, vaultId);
+      created = new VaultStore(api, vaultKey, keyVersion, copy, seen, vaultId);
       created.subscribe(() => {
         const isStale = created?.snapshot().stale ?? false;
         // Settings and the wrapped key may have changed in the meantime.

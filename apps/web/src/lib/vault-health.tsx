@@ -13,7 +13,7 @@ import { checkBreaches } from './breaches';
 import { analyse, guessableWords, type HealthReport, passwordOf } from './health';
 import { useAction } from './use-action';
 import { useVaultData } from './vault-data';
-import type { VaultItem } from './vault-store';
+import type { VaultItem } from '@vaultx/vault-client';
 
 type Numbers = ReadonlyMap<string, number>;
 interface Health {

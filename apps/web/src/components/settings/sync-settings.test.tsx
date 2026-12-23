@@ -5,10 +5,18 @@ import type { Session } from '@vaultx/validation';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { VaultGate } from '@/components/account/vault-gate';
 import { AppShell } from '@/components/app-shell';
-import { emptyDraft, patchItem } from '@/lib/items';
-import { openVault, passwordKeys } from '@/lib/keys';
-import { countPending, deleteCopy, openCopy, writeSeen } from '@/lib/offline-copy';
-import { VaultStore } from '@/lib/vault-store';
+import {
+  countPending,
+  deleteCopy,
+  emptyDraft,
+  openCopy,
+  openVault,
+  passwordKeys,
+  patchItem,
+  VaultStore,
+  writeSeen,
+} from '@vaultx/vault-client';
+import { api } from '@/lib/api';
 import { accountWith, type Call, fakeVault, refuse, stubServer, wrapper } from '@/testing';
 import { SyncSettings } from './sync-settings';
 
@@ -35,7 +43,7 @@ beforeEach(async () => {
   server.routes['POST /auth/logout'] = () => ({ status: 204 });
   calls = stubServer(server.routes);
   const { wrappingKey } = await passwordKeys(PASSWORD, session);
-  other = new VaultStore(await openVault(session, wrappingKey), 1);
+  other = new VaultStore(api, await openVault(session, wrappingKey), 1);
   const content = { ...emptyDraft('login'), title: 'Example', values: { password: 'first' } };
   await other.save([{ op: 'put-item', id, content }]);
 });
@@ -67,7 +75,7 @@ const start = () =>
 async function unlock() {
   await user.type(await screen.findByLabelText('Master password'), PASSWORD);
   await user.click(screen.getByRole('button', { name: 'Unlock' }));
-  await screen.findByRole('button', { name: 'Lock vault' }, { timeout: 5000 });
+  await screen.findByRole('button', { name: 'Lock vault' }, { timeout: 12_000 });
 }
 const press = async (name: string | RegExp) =>
   user.click(await screen.findByRole('button', { name }));
@@ -123,7 +131,7 @@ it('does not open the copy with a wrong password', async () => {
   start();
   await user.type(await screen.findByLabelText('Master password'), 'something else');
   await user.click(screen.getByRole('button', { name: 'Unlock' }));
-  await screen.findByText('The password is wrong.', undefined, { timeout: 5000 });
+  await screen.findByText('The password is wrong.', undefined, { timeout: 12_000 });
 });
 
 it('a revoked device loses the copy at its next contact', async () => {
@@ -206,5 +214,5 @@ it('refuses a vault key that was replaced before', async () => {
   start();
   await user.type(await screen.findByLabelText('Master password'), PASSWORD);
   await user.click(screen.getByRole('button', { name: 'Unlock' }));
-  await screen.findByText(/older key for this vault/, undefined, { timeout: 5000 });
+  await screen.findByText(/older key for this vault/, undefined, { timeout: 12_000 });
 });

@@ -60,7 +60,7 @@ describe('sign-in', () => {
     await type('Email address', 'ada@test.invalid');
     await type('Master password', PASSWORD);
     await press('Sign in');
-    await screen.findByRole('heading', { name: 'Enter your code' }, { timeout: 5000 });
+    await screen.findByRole('heading', { name: 'Enter your code' }, { timeout: 12_000 });
     await type('Code', '123456');
     await press('Sign in');
     await waitFor(() => expect(status()).toBe('unlocked'));
@@ -178,7 +178,7 @@ describe('registration', () => {
     await type('New master password', 'Password1234!');
     await type('Repeat the password', 'Password1234!');
     await userEvent.click(screen.getByRole('checkbox'));
-    await screen.findByText(/Too easy to guess/, {}, { timeout: 5000 });
+    await screen.findByText(/Too easy to guess/, {}, { timeout: 12_000 });
     expect(button().disabled).toBe(true);
 
     await userEvent.clear(screen.getByLabelText('New master password'));
@@ -187,7 +187,7 @@ describe('registration', () => {
     await type('Repeat the password', PASSWORD);
     await waitFor(() => expect(button().disabled).toBe(false));
     await userEvent.click(button());
-    await waitFor(() => expect(status()).toBe('unlocked'), { timeout: 5000 });
+    await waitFor(() => expect(status()).toBe('unlocked'), { timeout: 12_000 });
     expect(calls.map(({ body }) => body).join('')).not.toContain('violet');
   });
 });

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Form } from '@/components/account/form';
 import { useNewPassword } from '@/components/account/new-password';
 import { api } from '@/lib/api';
-import { credentialsForNewPassword, vaultKeyId } from '@/lib/keys';
+import { credentialsForNewPassword, vaultKeyId } from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useSession, useVault } from '@/lib/vault';
 import { useProof } from './proof';

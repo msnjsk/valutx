@@ -1,7 +1,6 @@
 /** What the security centre reports. Everything here is computed on this device from the open vault. */
 import { passwordFieldOf } from '@vaultx/validation';
-import { accountOf, SORTS, webAddress, websiteOf } from './items';
-import type { VaultItem } from './vault-store';
+import { accountOf, SORTS, type VaultItem, webAddress, websiteOf } from '@vaultx/vault-client';
 
 /** Most urgent first. */
 export const PROBLEMS = [

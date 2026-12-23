@@ -3,18 +3,25 @@ import type { VaultKey } from '@vaultx/crypto';
 import type { Session } from '@vaultx/validation';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountWith, type Call, fakeVault, refuse, stubServer } from '@/testing';
-import { changeItem, draftOf, emptyDraft, patchItem, removeFolder } from './items';
-import { openVault, passwordKeys } from './keys';
 import {
+  changeItem,
   closeCopies,
   countPending,
   createCopy,
   deleteCopy,
+  draftOf,
+  emptyDraft,
+  type ItemDraft,
   openCopy,
+  openVault,
+  passwordKeys,
+  patchItem,
   readSeen,
+  removeFolder,
   savedSession,
-} from './offline-copy';
-import { type ItemDraft, VaultStore } from './vault-store';
+  VaultStore,
+} from '@vaultx/vault-client';
+import { api } from './api';
 
 const PASSWORD = 'violet anchor teaspoon glacier 9';
 let session: Session;
@@ -39,7 +46,7 @@ beforeEach(async () => {
   change = post;
   calls = stubServer(server.routes);
   mine = await device();
-  other = new VaultStore(key, 1);
+  other = new VaultStore(api, key, 1);
   await other.load();
 });
 afterEach(async () => {
@@ -49,7 +56,7 @@ afterEach(async () => {
 
 /** Starts the browser again: only what is on the disk is left. */
 async function device() {
-  const store = new VaultStore(key, 1, await createCopy(session), undefined, session.vault.id);
+  const store = new VaultStore(api, key, 1, await createCopy(session), undefined, session.vault.id);
   await store.load();
   return store;
 }
@@ -484,7 +491,7 @@ describe('a server that says no', () => {
     expect(seen).toEqual({ keyVersion: 1, revision: 1 });
     server.state.revision = 0;
     server.records.clear();
-    const fresh = new VaultStore(key, 1, undefined, seen, id);
+    const fresh = new VaultStore(api, key, 1, undefined, seen, id);
     await fresh.load();
     expect(fresh.snapshot()).toMatchObject({ older: true, status: 'ready' });
     await fresh.load();

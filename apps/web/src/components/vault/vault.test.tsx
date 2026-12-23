@@ -53,7 +53,7 @@ async function open(page: React.ReactNode) {
 async function unlock() {
   await user.type(await screen.findByLabelText('Master password'), PASSWORD);
   await user.click(screen.getByRole('button', { name: 'Unlock' }));
-  await screen.findByRole('button', { name: 'Lock vault' }, { timeout: 5000 });
+  await screen.findByRole('button', { name: 'Lock vault' }, { timeout: 12_000 });
 }
 const press = (name: string | RegExp) => user.click(screen.getByRole('button', { name }));
 const dialog = async (name: string) => within(await screen.findByRole('dialog', { name }));

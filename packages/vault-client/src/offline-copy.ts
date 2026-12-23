@@ -5,7 +5,7 @@
  * server or from `encryptRecord`.
  */
 import { type Session, sessionSchema, type VaultRecord } from '@vaultx/validation';
-import type { Pending } from './pending';
+import type { Pending } from './pending.js';
 
 interface SavedVault {
   vaultId: string;

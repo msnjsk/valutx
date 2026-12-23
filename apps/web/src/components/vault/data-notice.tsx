@@ -1,7 +1,7 @@
 'use client';
 import { Button, Notice } from '@vaultx/ui';
 import type { ReactNode } from 'react';
-import { conflictsOf } from '@/lib/items';
+import { conflictsOf } from '@vaultx/vault-client';
 import { VaultLink } from '@/lib/navigate';
 import { useVaultData } from '@/lib/vault-data';
 import { ConfirmButton } from './confirm';

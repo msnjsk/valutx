@@ -4,7 +4,7 @@ import { Button, Notice, TextField } from '@vaultx/ui';
 import { useState } from 'react';
 import { Form } from '@/components/account/form';
 import { api } from '@/lib/api';
-import { wrapForRecovery } from '@/lib/keys';
+import { wrapForRecovery } from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useSession, useVault } from '@/lib/vault';
 import { Block } from './block';

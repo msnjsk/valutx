@@ -7,6 +7,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'VaultX', template: '%s | VaultX' },
+  // The browser extension stays out of pages with this name.
+  applicationName: 'VaultX',
   description: 'Self-hosted password manager',
   robots: { index: false, follow: false },
 };

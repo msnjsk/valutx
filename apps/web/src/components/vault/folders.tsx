@@ -13,10 +13,18 @@ import { MAX_NAME_LENGTH } from '@vaultx/validation';
 import { Folder, FolderInput, FolderPlus, Pencil, Plus, Tag, Trash2 } from 'lucide-react';
 import { type DragEvent, type ReactNode, useMemo, useState } from 'react';
 import { Form } from '@/components/account/form';
-import { byName, folderPath, folderTree, patchItem, removeFolder, removeTag } from '@/lib/items';
+import {
+  byName,
+  folderPath,
+  folderTree,
+  patchItem,
+  removeFolder,
+  removeTag,
+  type VaultFolder,
+  type VaultTag,
+} from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useVaultData } from '@/lib/vault-data';
-import type { VaultFolder, VaultTag } from '@/lib/vault-store';
 import { ConfirmButton } from './confirm';
 import { WhenLoaded } from './data-notice';
 import { DRAG_TYPE, ItemList } from './item-list';

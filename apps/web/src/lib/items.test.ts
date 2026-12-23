@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copySecret } from './clipboard';
-import { emptyDraft, folderTree, searchItems, webAddress, websiteOf } from './items';
-import type { ItemDraft, VaultFolder, VaultItem } from './vault-store';
+import {
+  emptyDraft,
+  folderTree,
+  type ItemDraft,
+  searchItems,
+  type VaultFolder,
+  type VaultItem,
+  webAddress,
+  websiteOf,
+} from '@vaultx/vault-client';
 
 const time = '2026-01-01T00:00:00.000Z';
 const item = (patch: Partial<ItemDraft>): VaultItem => ({

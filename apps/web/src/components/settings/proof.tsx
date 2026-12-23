@@ -5,7 +5,7 @@ import { PasswordField } from '@vaultx/ui';
 import type { Session } from '@vaultx/validation';
 import { type ReactNode, useState } from 'react';
 import { CodeField } from '@/components/account/form';
-import { passwordKeys } from '@/lib/keys';
+import { passwordKeys } from '@vaultx/vault-client';
 
 /** Asks for the password, and the code if needed, before a sensitive change. */
 export function useProof(session: Session): {

@@ -3,9 +3,8 @@ import type { VaultItemType } from '@vaultx/shared-types';
 import { Button, Dialog, DialogClose, DialogContent } from '@vaultx/ui';
 import { X } from 'lucide-react';
 import { createContext, type ReactNode, use, useCallback, useMemo, useState } from 'react';
-import { draftOf, emptyDraft, typeLabel } from '@/lib/items';
+import { draftOf, emptyDraft, type ItemDraft, typeLabel } from '@vaultx/vault-client';
 import { useVaultData } from '@/lib/vault-data';
-import type { ItemDraft } from '@/lib/vault-store';
 import { ItemForm } from './item-form';
 import { ItemView } from './item-view';
 

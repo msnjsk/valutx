@@ -3,7 +3,7 @@ import { Button, PasswordField } from '@vaultx/ui';
 import type { Session } from '@vaultx/validation';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
-import { openVault, passwordKeys } from '@/lib/keys';
+import { openVault, passwordKeys } from '@vaultx/vault-client';
 import { useSignOut } from '@/components/sign-out';
 import { useAction } from '@/lib/use-action';
 import { useVault } from '@/lib/vault';

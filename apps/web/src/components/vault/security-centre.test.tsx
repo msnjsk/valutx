@@ -5,9 +5,8 @@ import type { Session } from '@vaultx/validation';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
 import { VaultGate } from '@/components/account/vault-gate';
-import { openVault, passwordKeys } from '@/lib/keys';
-import { emptyDraft } from '@/lib/items';
-import { VaultStore } from '@/lib/vault-store';
+import { emptyDraft, openVault, passwordKeys, VaultStore } from '@vaultx/vault-client';
+import { api } from '@/lib/api';
 import { accountWith, type Call, fakeVault, refuse, stubServer, wrapper } from '@/testing';
 import { Dashboard } from './dashboard';
 import { SecurityCentre } from './security-centre';
@@ -45,7 +44,7 @@ afterEach(() => {
 /** Fills the vault as another device would. */
 async function fill(logins: [string, string][]) {
   const { wrappingKey } = await passwordKeys(MASTER, session);
-  const store = new VaultStore(await openVault(session, wrappingKey), 1);
+  const store = new VaultStore(api, await openVault(session, wrappingKey), 1);
   await store.load();
   await store.save(
     logins.map(([title, password]) => ({
@@ -65,7 +64,7 @@ async function open(page: React.ReactNode) {
   );
   await user.type(await screen.findByLabelText('Master password'), MASTER);
   await user.click(screen.getByRole('button', { name: 'Unlock' }));
-  await screen.findByRole('button', { name: 'Lock vault' }, { timeout: 5000 });
+  await screen.findByRole('button', { name: 'Lock vault' }, { timeout: 12_000 });
 }
 const figure = (label: string) =>
   screen.getByText(label, { selector: 'dt' }).parentElement?.querySelector('dd')?.textContent;

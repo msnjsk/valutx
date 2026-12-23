@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useState } from 'react';
-import { errorText } from './errors';
+import { errorText } from '@vaultx/vault-client';
 
 /**
  * Runs one request at a time and keeps its error text. Not React Query's useMutation: that keeps

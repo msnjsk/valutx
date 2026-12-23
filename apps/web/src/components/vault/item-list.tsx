@@ -7,20 +7,21 @@ import { type DragEvent, type ReactNode, useMemo, useState } from 'react';
 import {
   accountOf,
   byName,
+  type Edit,
   folderName,
   folderTree,
   patchItem,
   searchItems,
   type Sort,
   SORTS,
-  typeIcon,
   typeLabel,
+  type VaultItem,
   websiteOf,
-} from '@/lib/items';
+} from '@vaultx/vault-client';
+import { typeIcon } from '@/lib/navigation';
 import type { NavItem } from '@/lib/navigation';
 import { useAction } from '@/lib/use-action';
 import { useVaultData } from '@/lib/vault-data';
-import type { Edit, VaultItem } from '@/lib/vault-store';
 import { ConfirmButton } from './confirm';
 import { useItemPanel } from './item-panel';
 

@@ -14,7 +14,7 @@ import {
 } from '@vaultx/ui';
 import { Bell, CircleUserRound, Lock, Menu as MenuIcon, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { typeLabel } from '@/lib/items';
+import { typeLabel } from '@vaultx/vault-client';
 import { goTo } from '@/lib/navigate';
 import { ITEM_TYPE_NAV } from '@/lib/navigation';
 import type { Theme } from '@/lib/theme';

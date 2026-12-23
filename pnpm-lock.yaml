@@ -130,22 +130,52 @@ importers:
 
   apps/browser-extension:
     dependencies:
+      '@vaultx/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@vaultx/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto
+      '@vaultx/password-generator':
+        specifier: workspace:*
+        version: link:../../packages/password-generator
+      '@vaultx/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@vaultx/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@vaultx/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
+      '@vaultx/vault-client':
+        specifier: workspace:*
+        version: link:../../packages/vault-client
+      lucide-react:
+        specifier: ^1.94.0
+        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      tldts:
+        specifier: ^7.6.10
+        version: 7.6.10
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.5(@types/node@24.19.5)(jiti@2.7.0))
+      '@testing-library/react':
+        specifier: ^16.3.3
+        version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@testing-library/user-event':
+        specifier: ^14.6.15
+        version: 14.6.15(@testing-library/dom@10.4.2)
       '@types/chrome':
         specifier: ^0.3.10
         version: 0.3.10
@@ -161,6 +191,12 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.0.0
         version: 6.3.1(vite@8.4.5(@types/node@24.19.5)(jiti@2.7.0))
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0(@noble/hashes@1.8.2)
+      rolldown:
+        specifier: 1.5.1
+        version: 1.5.1
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -191,6 +227,9 @@ importers:
       '@vaultx/validation':
         specifier: workspace:*
         version: link:../../packages/validation
+      '@vaultx/vault-client':
+        specifier: workspace:*
+        version: link:../../packages/vault-client
       '@zxcvbn-ts/core':
         specifier: ^4.3.0
         version: 4.3.0
@@ -329,6 +368,25 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@vaultx/config':
+        specifier: workspace:*
+        version: link:../config
+
+  packages/vault-client:
+    dependencies:
+      '@vaultx/api-client':
+        specifier: workspace:*
+        version: link:../api-client
+      '@vaultx/crypto':
+        specifier: workspace:*
+        version: link:../crypto
+      '@vaultx/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+      '@vaultx/validation':
+        specifier: workspace:*
+        version: link:../validation
     devDependencies:
       '@vaultx/config':
         specifier: workspace:*

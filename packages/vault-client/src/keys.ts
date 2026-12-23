@@ -13,9 +13,9 @@ import {
   type WrappingKey,
 } from '@vaultx/crypto';
 import type { Credentials, KdfParameters, Session } from '@vaultx/validation';
-import { LocalError } from './errors';
-import { readSeen } from './offline-copy';
-import type { KdfReply, KdfRequest } from '@/workers/kdf.worker';
+import { LocalError } from './errors.js';
+import { readSeen } from './offline-copy.js';
+import type { KdfReply, KdfRequest } from './kdf-worker.js';
 
 export function toText(bytes: Uint8Array): string {
   let binary = '';
@@ -35,7 +35,7 @@ export interface PasswordKeys {
   wrappingKey: WrappingKey;
 }
 
-/** One worker for each derivation; ending it releases its memory. */
+/** One worker for each derivation; ending it releases its memory. Every app serves it at this path. */
 function runWorker(request: KdfRequest): Promise<KdfReply> {
   const worker = new Worker('/kdf-worker.js', { type: 'module' });
   return new Promise<KdfReply>((resolve, reject) => {

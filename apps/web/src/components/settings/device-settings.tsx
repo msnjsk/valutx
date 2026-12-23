@@ -4,7 +4,7 @@ import { Button, Notice, TextField } from '@vaultx/ui';
 import type { AccountEvent, Device } from '@vaultx/validation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import { errorText } from '@/lib/errors';
+import { errorText } from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useSession, useVault } from '@/lib/vault';
 import { useSignOut } from '@/components/sign-out';

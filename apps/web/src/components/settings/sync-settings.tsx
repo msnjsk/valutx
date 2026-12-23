@@ -3,14 +3,22 @@ import { Button, Notice } from '@vaultx/ui';
 import { useEffect, useState } from 'react';
 import { ConfirmButton } from '@/components/vault/confirm';
 import { useItemPanel } from '@/components/vault/item-panel';
-import { errorCodeText } from '@/lib/errors';
-import { accountOf, conflictsOf, keepBoth, keepMine, keepTheirs } from '@/lib/items';
-import { createCopy, deleteCopy } from '@/lib/offline-copy';
+import {
+  accountOf,
+  conflictsOf,
+  createCopy,
+  deleteCopy,
+  errorCodeText,
+  keepBoth,
+  keepMine,
+  keepTheirs,
+  type SyncNote,
+  type VaultItem,
+} from '@vaultx/vault-client';
 import { installShell, removeShell } from '@/lib/shell';
 import { useAction } from '@/lib/use-action';
 import { useSession } from '@/lib/vault';
 import { useVaultData } from '@/lib/vault-data';
-import type { SyncNote, VaultItem } from '@/lib/vault-store';
 import { Block } from './block';
 
 const time = (iso: string) =>

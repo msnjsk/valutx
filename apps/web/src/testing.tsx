@@ -13,9 +13,8 @@ import {
 } from '@vaultx/validation';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
-import { createAccountKeys } from '@/lib/keys';
+import { createAccountKeys, type KdfRequest } from '@vaultx/vault-client';
 import { VaultProvider } from '@/lib/vault';
-import type { KdfRequest } from '@/workers/kdf.worker';
 
 const THREAD = `
 const { parentPort, workerData } = require('node:worker_threads');

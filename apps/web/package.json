@@ -19,6 +19,7 @@
     "@vaultx/shared-types": "workspace:*",
     "@vaultx/ui": "workspace:*",
     "@vaultx/validation": "workspace:*",
+    "@vaultx/vault-client": "workspace:*",
     "@zxcvbn-ts/core": "^4.3.0",
     "@zxcvbn-ts/language-common": "^4.2.0",
     "@zxcvbn-ts/language-en": "^4.1.2",

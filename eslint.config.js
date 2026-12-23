@@ -30,6 +30,7 @@ export default tseslint.config(
       '**/next-env.d.ts',
       'apps/api/src/generated/**',
       'apps/web/public/*.js',
+      'apps/browser-extension/public/*.js',
     ],
   },
   ...tseslint.configs.strict,
@@ -107,8 +108,16 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/web/**/*.{ts,tsx}'],
-    ignores: ['apps/web/src/workers/**', '**/*.test.{ts,tsx}'],
+    files: [
+      'apps/web/**/*.{ts,tsx}',
+      'apps/browser-extension/src/**/*.{ts,tsx}',
+      'packages/vault-client/src/**/*.ts',
+    ],
+    ignores: [
+      'apps/web/src/workers/**',
+      'packages/vault-client/src/kdf-worker.ts',
+      '**/*.test.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

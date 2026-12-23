@@ -5,7 +5,7 @@
  * With an offline copy, each change first waits on this device, encrypted, and is then sent. The view
  * is what the server has with the waiting changes on top. Without a copy, changes go straight out.
  */
-import { ApiError } from '@vaultx/api-client';
+import { type ApiClient, ApiError } from '@vaultx/api-client';
 import {
   CryptoError,
   decryptRecord,
@@ -31,16 +31,15 @@ import {
   type VaultChange,
   type VaultRecord,
 } from '@vaultx/validation';
-import { api } from './api';
-import { LocalError } from './errors';
-import { toBytes, toText } from './keys';
+import { LocalError } from './errors.js';
+import { toBytes, toText } from './keys.js';
 import {
   CopyGoneError,
   type OfflineCopy,
   type Seen,
   withCopyLock,
   writeSeen,
-} from './offline-copy';
+} from './offline-copy.js';
 import {
   addChange,
   markAccepted,
@@ -49,7 +48,7 @@ import {
   nextChange,
   type Pending,
   type Put,
-} from './pending';
+} from './pending.js';
 
 export interface VaultItem {
   id: string;
@@ -210,6 +209,9 @@ function* inRequests(changes: VaultChange[]): Generator<VaultChange[]> {
   if (group.length > 0) yield group;
 }
 
+/** What the store needs from the server. */
+export type VaultApi = Pick<ApiClient, 'vaultChanges' | 'changeVault' | 'passwordHistory'>;
+
 export class VaultStore {
   private state = EMPTY;
   private revision = 0;
@@ -227,6 +229,7 @@ export class VaultStore {
   private seenRevision: number;
 
   constructor(
+    private readonly api: VaultApi,
     private readonly key: VaultKey,
     private readonly keyVersion: number,
     private copy?: OfflineCopy | undefined,
@@ -332,7 +335,7 @@ export class VaultStore {
     const changed: VaultRecord[] = [];
     let since = this.revision;
     for (let more = true; more;) {
-      const page = await api.vaultChanges(since);
+      const page = await this.api.vaultChanges(since);
       if (page.revision < since) {
         this.publish({ status: 'ready', older: true, stale: false });
         return;
@@ -549,7 +552,7 @@ export class VaultStore {
       if (this.closed) return undefined;
       await this.change(copy, entries(group, markSent));
       try {
-        await api.changeVault({ keyVersion: this.keyVersion, changes: group });
+        await this.api.changeVault({ keyVersion: this.keyVersion, changes: group });
       } catch (error) {
         if (isRefusal(error)) return error;
         throw error;
@@ -802,7 +805,7 @@ export class VaultStore {
       try {
         for (const group of inRequests(changes)) {
           if (this.closed) return;
-          await api.changeVault({ keyVersion: this.keyVersion, changes: group });
+          await this.api.changeVault({ keyVersion: this.keyVersion, changes: group });
         }
       } catch (error) {
         // Then the user sees the version that the change collided with.
@@ -866,7 +869,7 @@ export class VaultStore {
     const waiting = this.pending.get(itemId);
     const isAtServer = !waiting || waiting.base > 0;
     const rows = [
-      ...(isAtServer ? await api.passwordHistory(itemId) : []),
+      ...(isAtServer ? await this.api.passwordHistory(itemId) : []),
       ...(waiting?.history ?? []),
     ];
     const entries: HistoryEntry[] = [];

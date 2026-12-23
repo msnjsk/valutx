@@ -1,9 +1,8 @@
 /** Reading and changing decrypted items. Runs on this device only. */
 import type { VaultItemType } from '@vaultx/shared-types';
 import { passwordFieldOf } from '@vaultx/validation';
-import { ITEM_TYPE_NAV } from './navigation';
-import { without } from './pending';
-import type { Edit, ItemDraft, VaultFolder, VaultItem, VaultSnapshot } from './vault-store';
+import { without } from './pending.js';
+import type { Edit, ItemDraft, VaultFolder, VaultItem, VaultSnapshot } from './vault-store.js';
 
 const LABELS: Record<VaultItemType, string> = {
   login: 'Login',
@@ -15,8 +14,6 @@ const LABELS: Record<VaultItemType, string> = {
   'software-license': 'Software license',
 };
 export const typeLabel = (type: VaultItemType) => LABELS[type];
-export const typeIcon = (type: VaultItemType) =>
-  ITEM_TYPE_NAV.find((entry) => entry.itemType === type)?.icon;
 
 export const emptyDraft = (type: VaultItemType, folderId: string | null = null): ItemDraft => ({
   type,
