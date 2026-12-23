@@ -1,18 +1,7 @@
 'use client';
-import { currentTotpCode } from '@vaultx/crypto';
-import { Button, Notice, Tooltip } from '@vaultx/ui';
-import { isHidden, ITEM_FIELDS, passwordFieldOf } from '@vaultx/validation';
-import {
-  CopyPlus,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  History,
-  Pencil,
-  RotateCcw,
-  Star,
-  Trash2,
-} from 'lucide-react';
+import { Button, Notice } from '@vaultx/ui';
+import { passwordFieldOf } from '@vaultx/validation';
+import { CopyPlus, History, Pencil, RotateCcw, Star, Trash2 } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ADVICE } from '@/lib/advice';
 import { api } from '@/lib/api';
@@ -23,14 +12,16 @@ import {
   patchItem,
   typeLabel,
   type VaultItem,
-  webAddress,
   without,
 } from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useVaultData } from '@/lib/vault-data';
 import { useVaultHealth } from '@/lib/vault-health';
 import { ConfirmButton } from './confirm';
+import { Attachments } from './attachments';
 import { CopyButton } from './copy-button';
+import { Dots, ItemFields, RevealButton, Row } from './item-fields';
+import { ShareButton } from './share-form';
 
 export const dateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -104,6 +95,7 @@ export function ItemView({
             <CopyPlus aria-hidden />
             Duplicate
           </Button>
+          <ShareButton items={[item]} disabled={off} />
           <Button
             disabled={off}
             onClick={act(() => store.save([{ op: 'trash-item', id: item.id }]))}
@@ -126,43 +118,12 @@ export function ItemView({
       )}
 
       <dl className="divide-y divide-line rounded-lg border border-line">
-        {ITEM_FIELDS[content.type].map((field) => {
-          const value = content.values[field.key];
-          if (!value) return null;
-          if (field.kind === 'totp') return <OneTimeCode key={field.key} secret={value} />;
-          const link = field.kind === 'url' ? webAddress(value) : undefined;
-          return (
-            <Value key={field.key} label={field.label} value={value} hidden={isHidden(field)}>
-              {link && (
-                <Tooltip content="Open in a new tab">
-                  <a
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Open ${link.hostname}`}
-                    className="flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-hover hover:text-ink"
-                  >
-                    <ExternalLink aria-hidden className="size-4" />
-                  </a>
-                </Tooltip>
-              )}
-            </Value>
-          );
-        })}
-        {content.customFields.map(({ label, value, hidden }, index) => (
-          <Value key={index} label={label} value={value} hidden={hidden} />
-        ))}
-        {content.notes && (
-          <Value
-            label={content.type === 'secure-note' ? 'Note' : 'Notes'}
-            value={content.notes}
-            hidden={false}
-          />
-        )}
+        <ItemFields item={content} />
         <Row label="Category">{typeLabel(content.type)}</Row>
         <Row label="Folder">{folder || 'No folder'}</Row>
         {tagNames.length > 0 && <Row label="Tags">{tagNames.join(', ')}</Row>}
       </dl>
+      <Attachments item={item} />
       {passwordFieldOf(content.type) && <PasswordHistory item={item} />}
       <p className="text-sm text-ink-muted">
         Created {dateTime(item.createdAt)}. Last updated {dateTime(content.modifiedAt)}.
@@ -170,114 +131,6 @@ export function ItemView({
           ` Password last changed ${dateTime(content.passwordChangedAt)}.`}
       </p>
     </div>
-  );
-}
-
-function Row({
-  label,
-  children,
-  actions,
-}: {
-  label: string;
-  children: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-2 py-2 pr-2 pl-4">
-      <div className="min-w-0 flex-1 py-0.5">
-        <dt className="text-xs text-ink-muted">{label}</dt>
-        <dd className="text-sm break-words whitespace-pre-wrap">{children}</dd>
-      </div>
-      {actions && <dd className="flex shrink-0">{actions}</dd>}
-    </div>
-  );
-}
-
-function RevealButton({
-  label,
-  visible,
-  onChange,
-}: {
-  label: string;
-  visible: boolean;
-  onChange: (visible: boolean) => void;
-}) {
-  const Icon = visible ? EyeOff : Eye;
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={`${visible ? 'Hide' : 'Show'} ${label}`}
-      aria-pressed={visible}
-      onClick={() => onChange(!visible)}
-    >
-      <Icon aria-hidden />
-    </Button>
-  );
-}
-/** Always the same length, so that it does not show how long the value is. */
-const Dots = () => (
-  <>
-    <span aria-hidden>••••••••••</span>
-    <span className="sr-only">Hidden</span>
-  </>
-);
-
-function Value({
-  label,
-  value,
-  hidden,
-  children,
-}: {
-  label: string;
-  value: string;
-  hidden: boolean;
-  children?: ReactNode;
-}) {
-  const [visible, setVisible] = useState(false);
-  const name = label.toLowerCase();
-  return (
-    <Row
-      label={label}
-      actions={
-        <>
-          {children}
-          {hidden && <RevealButton label={name} visible={visible} onChange={setVisible} />}
-          <CopyButton value={value} label={name} />
-        </>
-      }
-    >
-      {!hidden ? value : visible ? <span className="font-mono break-all">{value}</span> : <Dots />}
-    </Row>
-  );
-}
-
-function OneTimeCode({ secret }: { secret: string }) {
-  const [current, setCurrent] = useState<{ code: string; secondsLeft: number }>();
-  useEffect(() => {
-    let active = true;
-    const update = () =>
-      currentTotpCode(secret).then(
-        (next) => active && setCurrent(next),
-        () => active && setCurrent(undefined),
-      );
-    void update();
-    const timer = setInterval(() => void update(), 1000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [secret]);
-  if (!current) return <Row label="One-time code">The key cannot be read.</Row>;
-  const { code, secondsLeft } = current;
-  const half = Math.ceil(code.length / 2);
-  return (
-    <Row label="One-time code" actions={<CopyButton value={code} label="one-time code" />}>
-      <span className="font-mono text-base">
-        {code.slice(0, half)} {code.slice(half)}
-      </span>
-      <span className="ml-3 text-ink-muted tabular-nums">{secondsLeft} s</span>
-    </Row>
   );
 }
 

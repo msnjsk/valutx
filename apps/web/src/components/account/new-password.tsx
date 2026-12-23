@@ -4,7 +4,10 @@ import { type ReactNode, useDeferredValue, useEffect, useState } from 'react';
 import type { Strength } from '@/lib/password-strength';
 
 /** Two fields and a strength estimate that is made on this device. */
-export function useNewPassword(email: string): {
+export function useNewPassword(
+  email: string,
+  { label = 'New master password', hint = 'Do not use this password anywhere else.' } = {},
+): {
   password: string;
   ready: boolean;
   clear: () => void;
@@ -36,7 +39,7 @@ export function useNewPassword(email: string): {
   const fields = (
     <>
       <PasswordField
-        label="New master password"
+        label={label}
         autoComplete="new-password"
         required
         value={password}
@@ -62,7 +65,7 @@ export function useNewPassword(email: string): {
             </span>
             {password
               ? (strength?.text ?? 'Checking')
-              : 'Four or more random words work well. Do not use this password anywhere else.'}
+              : `Four or more random words work well. ${hint}`}
           </>
         }
       />

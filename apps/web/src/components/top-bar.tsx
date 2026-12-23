@@ -12,7 +12,7 @@ import {
   MenuTrigger,
   Tooltip,
 } from '@vaultx/ui';
-import { Bell, CircleUserRound, Lock, Menu as MenuIcon, Plus } from 'lucide-react';
+import { CircleUserRound, Lock, Menu as MenuIcon, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { typeLabel } from '@vaultx/vault-client';
 import { goTo } from '@/lib/navigate';
@@ -21,6 +21,7 @@ import type { Theme } from '@/lib/theme';
 import { useSession, useVault } from '@/lib/vault';
 import { useVaultData } from '@/lib/vault-data';
 import { CommandSearch } from './command-search';
+import { NotificationMenu } from './notification-menu';
 import { useSignOut } from './sign-out';
 import { SyncStatus } from './sync-status';
 import { SidebarNav } from './sidebar-nav';
@@ -116,21 +117,7 @@ export function TopBar({ theme }: { theme: Theme }) {
       <div className="ml-auto flex items-center gap-1 pl-2">
         <SyncStatus />
         <QuickAdd />
-        <Menu>
-          <MenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Notifications"
-              className="max-sm:hidden"
-            >
-              <Bell aria-hidden />
-            </Button>
-          </MenuTrigger>
-          <MenuContent>
-            <MenuNote>No notifications.</MenuNote>
-          </MenuContent>
-        </Menu>
+        <NotificationMenu />
         <ThemeMenu initialTheme={theme} />
         <AccountMenu />
         <Tooltip content="Lock vault">

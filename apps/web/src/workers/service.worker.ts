@@ -23,6 +23,7 @@ const CACHE = 'vaultx-shell-1';
 const PAGE = '/';
 /** Without a hash in the name, so a new version has the same address. */
 const FIXED = ['/kdf-worker.js', '/icon.svg'];
+const SHARED = '/s';
 const ACCOUNT = ['/login', '/register', '/recover'];
 const isHashed = (path: string) => path.startsWith('/_next/static/');
 const TIMEOUT = 5000;
@@ -43,7 +44,8 @@ async function page(request: Request, path: string): Promise<Response> {
     // Below.
   }
   const kept = await caches.match(PAGE, { cacheName: CACHE });
-  if (!kept) return answer ?? Response.error();
+  // A shared link has its key in the address, which must not end up on another page.
+  if (!kept || path === SHARED) return answer ?? Response.error();
   // Signing in needs the server. The vault may still open from its copy.
   return ACCOUNT.includes(path) ? Response.redirect(PAGE, 302) : kept;
 }

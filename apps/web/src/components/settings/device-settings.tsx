@@ -141,6 +141,18 @@ const EVENTS: Record<AccountEvent, string> = {
   'recovery_key.created': 'Recovery key created',
   'recovery_key.removed': 'Recovery key removed',
   'recovery_key.used': 'Recovery key used to set a new password',
+  'share.created': 'Link shared',
+  'share.revoked': 'Shared link revoked',
+  'share.opened': 'Shared link opened for the first time',
+  'emergency.key_created': 'Agreed to be an emergency contact',
+  'emergency.key_removed': 'Stopped being an emergency contact',
+  'emergency.contact_added': 'Emergency contact named',
+  'emergency.contact_removed': 'Emergency contact removed',
+  'emergency.requested': 'Emergency access requested by a contact',
+  'emergency.allowed': 'Emergency access allowed',
+  'emergency.refused': 'Emergency access refused or ended',
+  'emergency.released': 'Emergency access given after the waiting time',
+  'emergency.opened': 'Vault opened by an emergency contact',
 };
 
 export function SessionSettings() {

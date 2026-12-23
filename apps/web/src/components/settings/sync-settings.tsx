@@ -19,6 +19,7 @@ import { installShell, removeShell } from '@/lib/shell';
 import { useAction } from '@/lib/use-action';
 import { useSession } from '@/lib/vault';
 import { useVaultData } from '@/lib/vault-data';
+import { FileSpace } from './file-space';
 import { Block } from './block';
 
 const time = (iso: string) =>
@@ -32,6 +33,7 @@ export function SyncSettings() {
       <Conflicts />
       <Notes />
       <OfflineCopySetting />
+      <FileSpace />
     </>
   );
 }

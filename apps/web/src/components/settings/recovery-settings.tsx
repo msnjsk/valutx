@@ -8,6 +8,7 @@ import { wrapForRecovery } from '@vaultx/vault-client';
 import { useAction } from '@/lib/use-action';
 import { useSession, useVault } from '@/lib/vault';
 import { Block } from './block';
+import { EmergencySettings } from './emergency-settings';
 import { useProof } from './proof';
 
 export function RecoverySettings() {
@@ -59,6 +60,7 @@ export function RecoverySettings() {
         </div>
       </Block>
       {since && <RemoveKey onRemoved={() => setSaved(false)} />}
+      <EmergencySettings />
     </>
   );
 }

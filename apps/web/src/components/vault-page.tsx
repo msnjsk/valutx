@@ -7,6 +7,9 @@ import { findPage, type NavItem, SETTINGS_SECTIONS } from '@/lib/navigation';
 import { PageTitle } from './page-title';
 import { AccountSettings } from './settings/account-settings';
 import { DeviceSettings, SessionSettings } from './settings/device-settings';
+import { ExportSettings } from './settings/export-settings';
+import { ImportSettings } from './settings/import-settings';
+import { NotificationSettings } from './settings/notification-settings';
 import { RecoverySettings } from './settings/recovery-settings';
 import { SecuritySettings } from './settings/security-settings';
 import { SyncSettings } from './settings/sync-settings';
@@ -15,6 +18,7 @@ import { Folders } from './vault/folders';
 import { Generator } from './vault/generator';
 import { SectionItems } from './vault/section-items';
 import { SecurityCentre } from './vault/security-centre';
+import { Shares } from './vault/shares';
 
 /** Every page behind the vault gate. All are part of one script, so none needs the server. */
 export function VaultPage() {
@@ -50,6 +54,8 @@ function Section({ section }: { section: NavItem }) {
       return <Folders />;
     case '/security':
       return <SecurityCentre />;
+    case '/shares':
+      return <Shares />;
     case '/generator':
       return (
         <div className="max-w-xl rounded-lg border border-line bg-surface p-5">
@@ -76,6 +82,9 @@ const SETTINGS: Partial<Record<SettingsSlug, ComponentType>> = {
   sessions: SessionSettings,
   sync: SyncSettings,
   recovery: RecoverySettings,
+  export: ExportSettings,
+  import: ImportSettings,
+  notifications: NotificationSettings,
 };
 
 function SettingsPage({ slug }: { slug: SettingsSlug }) {

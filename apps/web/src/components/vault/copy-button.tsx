@@ -3,10 +3,13 @@ import { Button, Tooltip } from '@vaultx/ui';
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { copySecret } from '@/lib/clipboard';
-import { useSession } from '@/lib/vault';
+import { useVault } from '@/lib/vault';
 
 export function CopyButton({ value, label }: { value: string; label: string }) {
-  const { clipboardClearSeconds } = useSession();
+  const { state } = useVault();
+  // A shared item is also shown to people without an account.
+  const clipboardClearSeconds =
+    state.status === 'unlocked' ? state.session.clipboardClearSeconds : 30;
   const [result, setResult] = useState<'copied' | 'failed'>();
   useEffect(() => {
     if (!result) return;
