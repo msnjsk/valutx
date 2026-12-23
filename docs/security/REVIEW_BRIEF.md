@@ -6,7 +6,7 @@ one question: **may the project build vault storage on this design?**
 ## 1. The product in short
 
 VaultX is a self-hosted password manager for up to a few hundred users per server. Clients are a web
-app, a browser extension and later mobile apps. The server must not be able to read vault content, even
+app, a browser extension and later mobile apps. Accounts and sign-in exist since Phase 3. The server must not be able to read vault content, even
 if its operator is hostile. Vault storage does not exist yet, so **every part of the protocol can still
 be changed without a migration**.
 
@@ -16,17 +16,19 @@ the same author, so it can show slips in the code but not errors in the design.
 
 ## 2. Scope
 
-| In scope                          | Where                                                       | Lines |
-| --------------------------------- | ----------------------------------------------------------- | ----- |
-| Protocol                          | [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)    | 310   |
-| Password change, rotation, unlock | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md)                      | 100   |
-| Recovery key                      | [RECOVERY_MODEL.md](RECOVERY_MODEL.md), sections 1, 2 and 4 | 60    |
-| Threats and decisions             | [THREAT_MODEL.md](THREAT_MODEL.md)                          | 145   |
-| Accounts and sign-in              | [AUTHENTICATION.md](AUTHENTICATION.md)                      | 110   |
-| Code, without tests               | `packages/crypto/src`                                       | 910   |
+| In scope                          | Where                                                            | Lines |
+| --------------------------------- | ---------------------------------------------------------------- | ----- |
+| Protocol                          | [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)         | 305   |
+| Password change, rotation, unlock | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md)                           | 100   |
+| Recovery key                      | [RECOVERY_MODEL.md](RECOVERY_MODEL.md), sections 1, 2 and 4      | 60    |
+| Threats and decisions             | [THREAT_MODEL.md](THREAT_MODEL.md)                               | 145   |
+| Accounts and sign-in              | [AUTHENTICATION.md](AUTHENTICATION.md)                           | 105   |
+| Code, without tests               | `packages/crypto/src`                                            | 910   |
+| Use of the keys in the browser    | `apps/web/src/lib/keys.ts`, `vault.tsx`, `workers/kdf.worker.ts` | 300   |
 
-Accounts were added after the first version of this brief. Their code is in `apps/api/src/auth` and
-`apps/api/src/account`; looking at it is welcome and not needed for the question above.
+The API code for accounts (`apps/api/src/auth`, `apps/api/src/account`, about 1500 lines) is optional:
+looking at it is welcome and not needed for the question above. The passkey document is a proposal, and
+none of it is built.
 
 Not in scope, because it does not exist: storage and sync of items, sharing, emergency
 contacts, attachments, autofill. The review of the finished product is a separate step before release
@@ -65,7 +67,9 @@ The first eight are explained in section 11 of the specification.
 7. Known weakness T28: the authentication key is not tied to a server. The owner accepted this (D11).
    Do you agree?
 8. Is the server cryptography sound (specification, section 13)?
-9. Is anything missing in the threat model?
+9. May a passkey open the vault, or should it only replace the code (D12,
+   [PASSKEY_ARCHITECTURE.md](PASSKEY_ARCHITECTURE.md))? This does not block vault storage.
+10. Is anything missing in the threat model?
 
 ## 5. Known limits
 
@@ -79,8 +83,7 @@ The first eight are explained in section 11 of the specification.
 
 ## 6. Running the tests
 
-Needs Node.js 24.7 or later and pnpm 10. In the root of the
-archive:
+Needs Node.js 24.7 or later and pnpm 10. In the root of the archive:
 
 ```sh
 pnpm install --frozen-lockfile --filter "@vaultx/crypto..."
@@ -94,6 +97,14 @@ pnpm --filter @vaultx/crypto vectors
 ```
 
 `test-vectors/vaultx-v1.json` must not change.
+
+The tests of the accounts need Docker, because they use a real database:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm setup:dev
+pnpm test:integration
+```
 
 ## 7. Result
 

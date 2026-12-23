@@ -28,7 +28,9 @@ Choose one:
 | 5 One vault key              |        |
 | 6 Return of an old key (D10) |        |
 | 7 Tie to the server (D11)    |        |
-| 8 Missing threats            |        |
+| 8 Server cryptography        |        |
+| 9 Passkeys (D12)             |        |
+| 10 Missing threats           |        |
 
 ## Findings
 
