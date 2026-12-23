@@ -70,7 +70,8 @@ model UserCredential {
   kdfParallelism      Int
   /// Increases on each master password change; older sessions are then invalid.
   credentialVersion   Int      @default(1)
-  /// Key pair for receiving wrapped keys (emergency access). Null until that feature exists.
+  /// Key pair of a user who agreed to be an emergency contact. The private key is wrapped with that
+  /// user's vault key.
   publicKey           Bytes?
   wrappedPrivateKey   Bytes?
   updatedAt           DateTime @updatedAt @db.Timestamptz(3)
@@ -97,6 +98,7 @@ model UserSecuritySettings {
   trashRetentionDays       Int      @default(30)
   passwordHistoryLimit     Int      @default(20)
   breachCheckEnabled       Boolean  @default(false)
+  shareMailEnabled         Boolean  @default(true)
   updatedAt                DateTime @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -340,10 +342,14 @@ model SyncState {
 model Share {
   id                String    @id @db.Uuid
   ownerId           String    @db.Uuid
+  /// Emptied when the share has ended.
   payloadCiphertext Bytes
+  /// What was shared, for the owner. Encrypted with the vault key.
+  infoCiphertext    Bytes
+  keyVersion        Int
   /// Hash of the access token, which is separate from the decryption key.
   accessTokenHash   Bytes     @unique
-  /// Set when the link also needs a password: salt and server-side hash of a derived verifier.
+  /// Set when the link also needs a password: salt, and the hash of a value that needs the link too.
   passwordSalt      Bytes?
   passwordVerifier  String?
   maxAccesses       Int?
@@ -398,10 +404,11 @@ model RecoveryConfiguration {
   verifier          Bytes?
   /// Vault key wrapped with the recovery key, or with the public key of the contact.
   wrappedVaultKey   Bytes
+  /// Who the contact is and which public key was compared. Encrypted with the vault key.
+  contactCiphertext Bytes?
   keyVersion        Int
   waitingPeriodDays Int?
   createdAt         DateTime       @default(now()) @db.Timestamptz(3)
-  revokedAt         DateTime?      @db.Timestamptz(3)
 
   user     User              @relation("RecoveryOwner", fields: [userId], references: [id], onDelete: Cascade)
   contact  User?             @relation("RecoveryContact", fields: [contactUserId], references: [id], onDelete: Cascade)

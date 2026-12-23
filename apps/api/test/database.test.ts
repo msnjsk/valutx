@@ -114,6 +114,8 @@ describe('check constraints', () => {
         id: randomUUID(),
         ownerId: vault.ownerId,
         payloadCiphertext: blob(),
+        infoCiphertext: blob(),
+        keyVersion: 1,
         accessTokenHash: randomBytes(32),
         maxAccesses: 1,
         accessCount: 1,

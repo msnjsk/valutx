@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  allPasswordHistorySchema,
   devicesSchema,
   type VaultChange,
   type VaultPage,
@@ -377,4 +378,44 @@ describe('several devices', () => {
     expect(codeOf(await browser.get('/vault/changes?since=0'))).toBe('not_signed_in');
     expect(codeOf(await send(browser, [item()]))).toBe('not_signed_in');
   });
+});
+
+it('takes the earlier passwords of a restored item and keeps the newest', async () => {
+  const { browser } = await api.register();
+  await browser.send('PATCH', '/account/settings', { passwordHistoryLimit: 5 });
+  const olderHistory = Array.from({ length: 8 }, () => ({
+    id: randomUUID(),
+    ciphertext: envelope(),
+  }));
+  const history = { id: randomUUID(), ciphertext: envelope() };
+  const i = item({ olderHistory, history });
+  expect((await send(browser, [i])).status).toBe(200);
+  const reply = await browser.get(`/vault/items/${i.id}/history`);
+  const { entries } = passwordHistorySchema.parse(reply.body);
+  const kept = [...olderHistory.slice(-4), history].map(({ id }) => id);
+  expect(new Set(entries.map(({ id }) => id))).toEqual(new Set(kept));
+});
+
+it('gives all earlier passwords in pages, and only the own ones', async () => {
+  const [one, two] = [await api.register(), await api.register()];
+  const ids: string[] = [];
+  for (let at = 0; at < 11; at += 1) {
+    const olderHistory = Array.from({ length: 50 }, () => ({
+      id: randomUUID(),
+      ciphertext: envelope(),
+    }));
+    ids.push(...olderHistory.map(({ id }) => id));
+    await one.browser.send('PATCH', '/account/settings', { passwordHistoryLimit: 50 });
+    expect((await send(one.browser, [item({ olderHistory })])).status).toBe(200);
+  }
+  const page = async (path: string) =>
+    allPasswordHistorySchema.parse((await one.browser.get(path)).body);
+  const first = await page('/vault/history');
+  expect(first).toMatchObject({ more: true });
+  const last = await page(`/vault/history?after=${first.entries.at(-1)?.id}`);
+  expect(last.more).toBe(false);
+  const all = [...first.entries, ...last.entries].map(({ id }) => id);
+  expect(all.toSorted()).toEqual(ids.toSorted());
+  expect((await two.browser.get('/vault/history')).body).toEqual({ entries: [], more: false });
+  expect((await one.browser.get('/vault/history?after=x')).status).toBe(400);
 });

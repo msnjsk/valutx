@@ -1,17 +1,7 @@
 /** Contract of /auth and /account. Byte strings are base64url without padding. */
 import { z } from 'zod';
+import { bytes, proof, secondFactorCode, timestamp, token, uuid, wrappedKey } from './bytes.js';
 import { emailSchema } from './email.js';
-
-const bytes = (length: number) =>
-  z
-    .string()
-    .length(Math.ceil((length * 4) / 3))
-    .regex(/^[\w-]+$/);
-const token = bytes(32);
-const uuid = z.uuid().toLowerCase();
-/** 32-byte key in an envelope of format version 1. */
-const wrappedKey = bytes(126);
-const timestamp = z.iso.datetime();
 
 /** From the server, so the values are not trusted: packages/crypto refuses unknown profiles. */
 const kdfSchema = z.strictObject({
@@ -32,11 +22,6 @@ export const credentialsSchema = z.strictObject({
   wrappedVaultKey: wrappedKey,
 });
 export type Credentials = z.infer<typeof credentialsSchema>;
-
-/** Six digits from an authenticator app, or a second-factor recovery code. */
-const secondFactorCode = z.string().trim().min(6).max(30);
-/** Entered again before a sensitive change, even when signed in. */
-const proof = { authenticationKey: bytes(32), code: secondFactorCode.optional() };
 
 export const emailRequestSchema = z.strictObject({ email: emailSchema });
 export const registrationTokenSchema = z.strictObject({ token });
@@ -76,6 +61,7 @@ export const settingsRequestSchema = z.strictObject({
   passwordHistoryLimit: z.literal([...PASSWORD_HISTORY_LIMITS]).exactOptional(),
   clipboardClearSeconds: z.literal([...CLIPBOARD_CLEAR_SECONDS]).exactOptional(),
   breachCheckEnabled: z.boolean().exactOptional(),
+  shareMailEnabled: z.boolean().exactOptional(),
 });
 export type Settings = z.infer<typeof settingsRequestSchema>;
 export const recoveryKeyRequestSchema = z.strictObject({
@@ -115,6 +101,8 @@ export const sessionSchema = z.strictObject({
   clipboardClearSeconds: z.int(),
   /** The user's consent. */
   breachCheckEnabled: z.boolean(),
+  /** A mail when a share is opened for the first time. Mails about security are always sent. */
+  shareMailEnabled: z.boolean(),
   /** Whether this server offers the check at all. */
   breachCheckAvailable: z.boolean(),
   /** `closed`: nothing can be saved. `test`: development, for test data only. */
@@ -179,6 +167,18 @@ export const ACCOUNT_EVENTS = [
   'recovery_key.created',
   'recovery_key.removed',
   'recovery_key.used',
+  'share.created',
+  'share.revoked',
+  'share.opened',
+  'emergency.key_created',
+  'emergency.key_removed',
+  'emergency.contact_added',
+  'emergency.contact_removed',
+  'emergency.requested',
+  'emergency.allowed',
+  'emergency.refused',
+  'emergency.released',
+  'emergency.opened',
 ] as const;
 export type AccountEvent = (typeof ACCOUNT_EVENTS)[number];
 export const activitySchema = z.strictObject({
@@ -208,5 +208,10 @@ export const AUTH_ERROR_CODES = [
   'vault_closed',
   'vault_full',
   'breach_check_unavailable',
+  'storage_full',
+  'file_too_large',
+  'share_unavailable',
+  'share_password_wrong',
+  'contact_unavailable',
 ] as const;
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];

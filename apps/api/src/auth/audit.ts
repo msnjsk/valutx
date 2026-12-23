@@ -1,5 +1,12 @@
-import type { AccountEvent } from '@vaultx/validation';
+import { type AccountEvent, NOTIFICATION_TYPES, type NotificationType } from '@vaultx/validation';
 import type { Prisma } from '../generated/prisma/client.js';
+import { notify } from './notify.js';
+
+/** Shown in the app as well. Events of emergency access and shares tell the right person themselves. */
+const isShown = (event: AccountEvent): event is AccountEvent & NotificationType =>
+  (NOTIFICATION_TYPES as readonly string[]).includes(event) &&
+  !event.startsWith('emergency.') &&
+  !event.startsWith('share.');
 
 /** Names and ids only: no tokens, no emails, no text that a user entered. */
 export async function audit(
@@ -15,4 +22,5 @@ export async function audit(
       ipAddress: entry.ip || null,
     },
   });
+  if (isShown(event)) await notify(db, entry.userId, event);
 }

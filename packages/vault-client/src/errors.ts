@@ -6,6 +6,12 @@ const LOCAL = {
   'too-long': 'This is too long to be saved. Shorten the notes or the custom fields.',
   'not-valid': 'Something in this form cannot be saved. Check the name and the fields.',
   'no-clipboard': 'The browser did not allow copying.',
+  'damaged-file': 'This is damaged or not complete. Nothing of it was used.',
+  'no-backup': 'This is not a backup file of VaultX.',
+  'newer-backup': 'This backup comes from a newer version of VaultX.',
+  'no-link': 'This link is not complete. Copy all of it, including the part after “#”.',
+  'false-key':
+    'The server shows a contact key that is not yours. Do not read out any code, and contact the administrator.',
   unsent: 'Some changes are only on this device.',
   'old-key':
     'The server sent an older key for this vault than before. For your protection, the vault stays closed. Contact the administrator.',
@@ -32,6 +38,13 @@ const API: Record<AuthErrorCode, string> = {
   vault_closed: 'This server does not store vault items yet.',
   breach_check_unavailable: 'The service for the breach check cannot be reached. Try again later.',
   vault_full: 'The vault is full. Delete something permanently first.',
+  storage_full: 'There is no space for more files. Delete some first.',
+  file_too_large: 'This file is larger than this server allows.',
+  share_unavailable:
+    'This link does not work. It has expired, was revoked or used already, or is not complete.',
+  share_password_wrong: 'The password for this link is wrong.',
+  contact_unavailable:
+    'Nobody with this address can be named. The person needs an account on this server and has to agree to be a contact first.',
 };
 const CRYPTO: Record<CryptoErrorCode, string> = {
   'decryption-failed': 'The password is wrong.',

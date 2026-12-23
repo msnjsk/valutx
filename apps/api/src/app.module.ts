@@ -11,9 +11,12 @@ import { loggerParams } from './common/logger.js';
 import { OriginGuard } from './common/origin.guard.js';
 import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
+import { EmergencyModule } from './emergency/emergency.module.js';
+import { FilesModule } from './files/files.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InfrastructureModule } from './infrastructure/infrastructure.module.js';
 import { RateLimitGuard } from './infrastructure/rate-limiter.js';
+import { SharesModule } from './shares/shares.module.js';
 import { VaultModule } from './vault/vault.module.js';
 
 @Module({})
@@ -30,6 +33,9 @@ export class AppModule {
         AccountModule,
         VaultModule,
         BreachesModule,
+        FilesModule,
+        SharesModule,
+        EmergencyModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },

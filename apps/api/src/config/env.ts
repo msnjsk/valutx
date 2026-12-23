@@ -44,6 +44,11 @@ const envSchema = z.object({
   BREACH_CHECK_ENABLED: flag.default(false),
   /** Where to connect, if a relay stands between. */
   BREACH_CHECK_CONNECT_HOST: optional,
+  /** Folder for encrypted files. Must be outside of anything that a web server delivers. */
+  ATTACHMENTS_DIR: z.string().min(1).default('./.dev-files'),
+  /** Largest encrypted file, and all files of one account together. */
+  ATTACHMENT_MAX_MB: z.coerce.number().int().min(1).max(1024).default(50),
+  ATTACHMENT_QUOTA_MB: z.coerce.number().int().min(0).max(1_000_000).default(1024),
   /** Keys the decoy salts and the names of rate limit counters. */
   AUTH_SECRET: secretKey,
   TOTP_ENCRYPTION_KEY: secretKey,

@@ -10,6 +10,7 @@ import type {
   Activity,
   changePasswordRequestSchema,
   Device,
+  Notification,
   proofRequestSchema,
   recoveryKeyRequestSchema,
   Settings,
@@ -305,6 +306,29 @@ export class AccountService {
       ipAddress,
     }));
     return { events };
+  }
+
+  async notifications(auth: AuthContext): Promise<{ notifications: Notification[] }> {
+    const rows = await this.prisma.notification.findMany({
+      where: { userId: auth.userId },
+      orderBy: { createdAt: 'desc' },
+      take: ACTIVITY_LIMIT,
+    });
+    return {
+      notifications: rows.map(({ id, type, createdAt, readAt }) => ({
+        id,
+        type,
+        createdAt: createdAt.toISOString(),
+        read: readAt !== null,
+      })),
+    };
+  }
+
+  async readNotifications(auth: AuthContext): Promise<void> {
+    await this.prisma.notification.updateMany({
+      where: { userId: auth.userId, readAt: null },
+      data: { readAt: new Date() },
+    });
   }
 
   async updateSettings(auth: AuthContext, settings: Settings): Promise<void> {

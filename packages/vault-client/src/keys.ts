@@ -15,7 +15,7 @@ import {
 import type { Credentials, KdfParameters, Session } from '@vaultx/validation';
 import { LocalError } from './errors.js';
 import { readSeen } from './offline-copy.js';
-import type { KdfReply, KdfRequest } from './kdf-worker.js';
+import type { KdfReply, KdfRequest, KdfResults } from './kdf-worker.js';
 
 export function toText(bytes: Uint8Array): string {
   let binary = '';
@@ -36,23 +36,36 @@ export interface PasswordKeys {
 }
 
 /** One worker for each derivation; ending it releases its memory. Every app serves it at this path. */
-function runWorker(request: KdfRequest): Promise<KdfReply> {
+async function runWorker<Use extends keyof KdfResults>(
+  use: Use,
+  password: string,
+  salt: Uint8Array,
+  params: Argon2idParams,
+): Promise<KdfResults[Use]> {
   const worker = new Worker('/kdf-worker.js', { type: 'module' });
-  return new Promise<KdfReply>((resolve, reject) => {
-    worker.onmessage = ({ data }: MessageEvent<KdfReply>) => resolve(data);
+  const request: KdfRequest = { use, password, salt, params };
+  const reply = await new Promise<KdfReply<Use>>((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<KdfReply<Use>>) => resolve(data);
     worker.onerror = () => reject(new CryptoError('unavailable'));
     worker.postMessage(request);
   }).finally(() => worker.terminate());
+  if (!reply.ok) throw new CryptoError(reply.code);
+  return reply.result;
 }
 
 async function derive(password: string, salt: Uint8Array, params: Argon2idParams) {
-  const reply = await runWorker({ password, salt, params });
-  if (!reply.ok) throw new CryptoError(reply.code);
-  const { authenticationKey, wrappingKey } = reply;
+  const { authenticationKey, wrappingKey } = await runWorker('master', password, salt, params);
   const encoded = toText(authenticationKey);
   authenticationKey.fill(0);
   return { authenticationKey: encoded, wrappingKey };
 }
+
+/** For the password of a shared link. Never sent; see share.ts of the crypto package. */
+export const sharePasswordKey = (password: string, salt: Uint8Array) =>
+  runWorker('share', password, salt, KDF_PROFILES.standard);
+/** For the password of a backup file. */
+export const backupPasswordKey = (password: string, salt: Uint8Array, params: Argon2idParams) =>
+  runWorker('backup', password, salt, params);
 
 /** With the salt that the server names. The worker refuses parameters that are not on the list. */
 export const passwordKeys = (password: string, { kdf, kdfSalt }: KdfParameters) =>

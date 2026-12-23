@@ -56,3 +56,61 @@ export const recoveryKeyChanged = (created: boolean): Message => ({
     NOT_YOU,
   ),
 });
+
+export const shareOpened = (origin: string): Message => ({
+  subject: 'A link you shared with VaultX was opened',
+  text: lines(
+    'Somebody opened a link that you shared, for the first time.',
+    `You can see when, and revoke it: ${origin}/shares`,
+    'If you did not expect this, revoke the link and change the passwords in it.',
+  ),
+});
+
+export const contactAdded = (days: number): Message => ({
+  subject: 'You named an emergency contact in VaultX',
+  text: lines(
+    `An emergency contact can now ask to read your vault. If you do not answer, access is given after ${days} ${days === 1 ? 'day' : 'days'}.`,
+    NOT_YOU,
+  ),
+});
+
+export const namedAsContact = (origin: string): Message => ({
+  subject: 'You are an emergency contact in VaultX',
+  text: lines(
+    'Somebody named you as emergency contact. In an emergency you can ask to read their vault.',
+    `You can see who it is, and leave: ${origin}/settings/recovery`,
+  ),
+});
+
+export const contactLost = (): Message => ({
+  subject: 'You have one emergency contact less in VaultX',
+  text: lines(
+    'One of your emergency contacts no longer takes part and can no longer ask for access.',
+  ),
+});
+
+/** The contact's address is what the owner needs to decide. It comes from the account, not from input. */
+export const emergencyRequested = (origin: string, contact: string, until: Date): Message => ({
+  subject: 'Emergency access to your VaultX vault was requested',
+  text: lines(
+    `${contact} asked to read your vault.`,
+    `If you do nothing, access is given on ${until.toISOString().slice(0, 16).replace('T', ' ')} UTC.`,
+    `To refuse or allow it: ${origin}/settings/recovery`,
+  ),
+});
+
+export const emergencyReleased = (origin: string): Message => ({
+  subject: 'Your emergency contact can now read your VaultX vault',
+  text: lines(
+    'The waiting time has ended without an answer from you.',
+    `To end the access: ${origin}/settings/recovery`,
+  ),
+});
+
+export const emergencyOpen = (origin: string): Message => ({
+  subject: 'You can now read a vault in VaultX as emergency contact',
+  text: lines(
+    'Your request for emergency access was granted.',
+    `Open it: ${origin}/settings/recovery`,
+  ),
+});

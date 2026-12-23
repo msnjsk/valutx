@@ -222,7 +222,6 @@ export class AuthService {
     const config = await this.prisma.recoveryConfiguration.findFirst({
       where: {
         method: 'RECOVERY_KEY',
-        revokedAt: null,
         user: { email: input.email, status: 'ACTIVE' },
       },
       include: { user: { include: { vault: true, credential: true } } },

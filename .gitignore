@@ -14,5 +14,6 @@ infrastructure/nginx/certs/
 *.log
 .DS_Store
 .dev-mail/
+.dev-files/
 apps/web/public/*.js
 apps/browser-extension/public/*.js

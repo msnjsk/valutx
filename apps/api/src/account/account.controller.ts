@@ -17,6 +17,7 @@ import {
   type Activity,
   changePasswordRequestSchema,
   type Device,
+  type Notification,
   enableTwoFactorRequestSchema,
   proofRequestSchema,
   recoveryKeyRequestSchema,
@@ -197,5 +198,18 @@ export class AccountController {
   @ApiOperation({ summary: 'The last 50 security events of the account.' })
   activity(@Auth() auth: AuthContext): Promise<Activity> {
     return this.account.activity(auth);
+  }
+
+  @Get('notifications')
+  @ApiOperation({ summary: 'The last 50 notifications. Types only, without names.' })
+  notifications(@Auth() auth: AuthContext): Promise<{ notifications: Notification[] }> {
+    return this.account.notifications(auth);
+  }
+
+  @Post('notifications/read')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Mark all notifications as read.' })
+  readNotifications(@Auth() auth: AuthContext): Promise<void> {
+    return this.account.readNotifications(auth);
   }
 }

@@ -8,12 +8,16 @@ import {
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../infrastructure/prisma.service.js';
+import { EmergencyService } from '../emergency/emergency.service.js';
+import { FilesService } from '../files/files.service.js';
+import { SharesService } from '../shares/shares.service.js';
 import { VaultService } from '../vault/vault.service.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 /** Contains IP addresses, so it is not kept for longer than it is useful. */
 export const AUDIT_RETENTION_DAYS = 180;
+const NOTIFICATION_RETENTION_DAYS = 90;
 const SESSION_RETENTION_DAYS = 30;
 
 /** Deletes what has expired. Safe to run in several API processes at once. */
@@ -25,6 +29,9 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(VaultService) private readonly vault: VaultService,
+    @Inject(FilesService) private readonly files: FilesService,
+    @Inject(SharesService) private readonly shares: SharesService,
+    @Inject(EmergencyService) private readonly emergency: EmergencyService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -50,6 +57,12 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
     await this.prisma.auditLog.deleteMany({
       where: { createdAt: { lt: daysAgo(AUDIT_RETENTION_DAYS) } },
     });
+    await this.prisma.notification.deleteMany({
+      where: { createdAt: { lt: daysAgo(NOTIFICATION_RETENTION_DAYS) } },
+    });
     await this.vault.purgeExpired(now);
+    await this.files.removeStale(now);
+    await this.shares.clean(now);
+    await this.emergency.releaseDue({}, now);
   }
 }

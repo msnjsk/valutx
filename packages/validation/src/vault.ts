@@ -23,6 +23,9 @@ export const MAX_REQUEST_BYTES = 1_500_000;
 export const VAULT_LIMITS = { item: 10_000, folder: 1_000, tag: 1_000 } as const;
 export const MAX_FOLDER_DEPTH = 10;
 
+const oldPassword = z.strictObject({ id: uuid, ciphertext: envelope });
+export const MAX_OLDER_HISTORY = 50;
+
 /** 0 for a new record, otherwise the revision that the client has seen. */
 const target = { id: uuid, expectedRevision: revision };
 export const vaultChangeSchema = z.discriminatedUnion('op', [
@@ -33,7 +36,9 @@ export const vaultChangeSchema = z.discriminatedUnion('op', [
     folderId: uuid.nullable(),
     tagIds: z.array(uuid).max(50),
     /** The password that this change replaces. */
-    history: z.strictObject({ id: uuid, ciphertext: envelope }).optional(),
+    history: oldPassword.optional(),
+    /** Only from a backup: earlier ones, oldest first. */
+    olderHistory: z.array(oldPassword).max(MAX_OLDER_HISTORY).optional(),
   }),
   z.strictObject({
     op: z.literal('put-folder'),
@@ -93,4 +98,17 @@ export const passwordHistorySchema = z.strictObject({
     z.strictObject({ id: z.uuid(), keyVersion: z.int().min(1), ciphertext: envelope }),
   ),
 });
+/** Of the whole vault, for a backup. Ask again after the last id while there is more. */
+export const allPasswordHistorySchema = z.strictObject({
+  entries: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      itemId: z.uuid(),
+      keyVersion: z.int().min(1),
+      ciphertext: envelope,
+    }),
+  ),
+  more: z.boolean(),
+});
+export type AllPasswordHistory = z.infer<typeof allPasswordHistorySchema>;
 export type PasswordHistory = z.infer<typeof passwordHistorySchema>;

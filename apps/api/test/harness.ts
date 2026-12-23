@@ -1,7 +1,10 @@
 /** A running API on the development database, and clients that behave like browsers. */
 import 'reflect-metadata';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { KDF_PROFILES } from '@vaultx/crypto';
@@ -27,13 +30,16 @@ export interface Reply {
   status: number;
   body: unknown;
   text: string;
+  bytes: Buffer;
   headers: Headers;
 }
 export const codeOf = (reply: Reply) => apiErrorBodySchema.parse(reply.body).error.code;
 
 export async function startApi(overrides: Record<string, string> = {}) {
+  const filesDir = await mkdtemp(join(tmpdir(), 'vaultx-test-'));
   const env = parseEnv({
     ...process.env,
+    ATTACHMENTS_DIR: filesDir,
     NODE_ENV: 'test',
     LOG_LEVEL: 'debug',
     // Each test client gets its own address, as behind nginx.
@@ -73,11 +79,14 @@ export async function startApi(overrides: Record<string, string> = {}) {
       };
       if (this.bearer) headers['authorization'] = `Bearer ${this.bearer}`;
       if (this.origin) headers['origin'] = this.origin;
-      if (body !== undefined) headers['content-type'] = 'application/json';
+      const isBinary = Buffer.isBuffer(body);
+      if (body !== undefined) {
+        headers['content-type'] = isBinary ? 'application/octet-stream' : 'application/json';
+      }
       const response = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
         method,
         headers,
-        body: body === undefined ? null : JSON.stringify(body),
+        body: body === undefined ? null : isBinary ? body : JSON.stringify(body),
       });
       for (const cookie of response.headers.getSetCookie()) {
         const [pair = ''] = cookie.split(';', 1);
@@ -85,11 +94,14 @@ export async function startApi(overrides: Record<string, string> = {}) {
         if (value) this.cookies.set(name, value);
         else this.cookies.delete(name);
       }
-      const text = await response.text();
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const isJson = response.headers.get('content-type')?.includes('json');
+      const text = bytes.toString('utf8');
       const reply = {
         status: response.status,
-        body: text ? (JSON.parse(text) as unknown) : undefined,
+        body: text && isJson ? (JSON.parse(text) as unknown) : undefined,
         text,
+        bytes,
         headers: response.headers,
       };
       this.replies.push(reply);
@@ -151,8 +163,22 @@ export async function startApi(overrides: Record<string, string> = {}) {
     await db.user.deleteMany({ where: { id: { in: ids } } });
     await db.emailVerification.deleteMany({ where: { email: { in: emails } } });
     await app.close();
+    await rm(filesDir, { recursive: true, force: true });
   }
 
-  return { app, db, env, logs, mails, Browser, newEmail, mailTo, linkToken, register, stop };
+  return {
+    app,
+    db,
+    env,
+    filesDir,
+    logs,
+    mails,
+    Browser,
+    newEmail,
+    mailTo,
+    linkToken,
+    register,
+    stop,
+  };
 }
 export type Api = Awaited<ReturnType<typeof startApi>>;

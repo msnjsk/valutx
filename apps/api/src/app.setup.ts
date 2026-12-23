@@ -1,9 +1,9 @@
 import { RequestMethod } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { MAX_REQUEST_BYTES } from '@vaultx/validation';
+import { MAX_REQUEST_BYTES, UPLOAD_SEGMENT_BYTES } from '@vaultx/validation';
 import cookieParser from 'cookie-parser';
-import { json, type NextFunction, type Request, type Response } from 'express';
+import { json, type NextFunction, raw, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env.js';
@@ -35,6 +35,15 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
   const largeBody = json({ limit: MAX_REQUEST_BYTES });
   app.use('/api/v1/vault/changes', (req: Request, res: Response, next: NextFunction) =>
     largeBody(req, res, next),
+  );
+  const segment = raw({ type: 'application/octet-stream', limit: UPLOAD_SEGMENT_BYTES });
+  app.use('/api/v1/vault/attachments', (req: Request, res: Response, next: NextFunction) =>
+    segment(req, res, next),
+  );
+  // A share is larger than other requests, but far smaller than a set of changes.
+  const share = json({ limit: 400_000 });
+  app.use('/api/v1/shares', (req: Request, res: Response, next: NextFunction) =>
+    share(req, res, next),
   );
   app.use(cookieParser());
 

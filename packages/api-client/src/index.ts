@@ -2,6 +2,29 @@ import type { LivenessReport, ReadinessReport } from '@vaultx/shared-types';
 import {
   type Activity,
   activitySchema,
+  type addContactRequestSchema,
+  type AllPasswordHistory,
+  allPasswordHistorySchema,
+  type answerRequestSchema,
+  type Attachments,
+  attachmentsSchema,
+  type contactKeyRequestSchema,
+  type CreateAttachment,
+  type CreateShare,
+  type Emergency,
+  emergencySchema,
+  type FoundContact,
+  foundContactSchema,
+  type Notification,
+  notificationsSchema,
+  type openShareRequestSchema,
+  type OwnShare,
+  type ReleasedVault,
+  releasedVaultSchema,
+  sharePayloadSchema,
+  sharesSchema,
+  type ShareState,
+  shareStateSchema,
   apiErrorBodySchema,
   type BreachRange,
   breachRangesSchema,
@@ -30,6 +53,8 @@ import {
   vaultPageSchema,
   vaultRevisionSchema,
 } from '@vaultx/validation';
+
+type Input<S extends { _zod: { input: unknown } }> = S['_zod']['input'];
 
 /** Carries the server's error code. Never carries the request body, which may hold ciphertext. */
 export class ApiError extends Error {
@@ -66,14 +91,23 @@ export interface Proof {
   code?: string | undefined;
 }
 
+/** One segment of a file. It may take longer than other requests, and the user can stop it. */
+interface Transfer {
+  signal: AbortSignal;
+  /** Of the bytes that are expected as the answer. */
+  length?: number;
+}
+const TRANSFER_TIMEOUT_MS = 120_000;
+
 export type ApiClient = ReturnType<typeof createApiClient>;
 
 export function createApiClient(options: ApiClientOptions) {
   const { baseUrl, timeoutMs = 10_000, onSignedOut, token } = options;
   const doFetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
 
-  async function request(method: string, path: string, body?: unknown) {
+  async function request(method: string, path: string, body?: unknown, transfer?: Transfer) {
     const bearer = token?.();
+    const isBinary = body instanceof Uint8Array;
     const response = await doFetch(`${baseUrl}${path}`, {
       method,
       credentials: token ? 'omit' : 'same-origin',
@@ -82,17 +116,33 @@ export function createApiClient(options: ApiClientOptions) {
       headers: {
         accept: 'application/json',
         ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
-        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(body === undefined
+          ? {}
+          : { 'content-type': isBinary ? 'application/octet-stream' : 'application/json' }),
       },
-      body: body === undefined ? null : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      body:
+        body === undefined
+          ? null
+          : isBinary
+            ? (body as Uint8Array<ArrayBuffer>)
+            : JSON.stringify(body),
+      signal: transfer
+        ? AbortSignal.any([transfer.signal, AbortSignal.timeout(TRANSFER_TIMEOUT_MS)])
+        : AbortSignal.timeout(timeoutMs),
     });
+    if (transfer?.length !== undefined && response.ok) {
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return { response, answer: undefined, bytes };
+    }
     const answer: unknown =
       response.status === 204 ? undefined : await response.json().catch(() => undefined);
     return { response, answer };
   }
 
-  function failure({ response, answer }: Awaited<ReturnType<typeof request>>): ApiError {
+  function failure({
+    response,
+    answer,
+  }: Pick<Awaited<ReturnType<typeof request>>, 'response' | 'answer'>): ApiError {
     const parsed = apiErrorBodySchema.safeParse(answer);
     if (response.ok || !parsed.success) {
       const text = 'The server sent an unexpected response.';
@@ -120,9 +170,20 @@ export function createApiClient(options: ApiClientOptions) {
     throw failure(result);
   }
 
-  async function send(method: string, path: string, body?: unknown): Promise<void> {
-    const result = await request(method, path, body);
+  async function send(
+    method: string,
+    path: string,
+    body?: unknown,
+    transfer?: Transfer,
+  ): Promise<void> {
+    const result = await request(method, path, body, transfer);
     if (!result.response.ok) throw failure(result);
+  }
+
+  async function read(path: string, length: number, signal: AbortSignal) {
+    const result = await request('GET', path, undefined, { length, signal });
+    if (result.bytes?.length === length) return result.bytes;
+    throw failure(result);
   }
 
   return {
@@ -193,9 +254,64 @@ export function createApiClient(options: ApiClientOptions) {
     }): Promise<{ revision: number }> => call('POST', '/vault/changes', vaultRevisionSchema, input),
     passwordHistory: async (itemId: string): Promise<PasswordHistory['entries']> =>
       (await call('GET', `/vault/items/${itemId}/history`, passwordHistorySchema)).entries,
+    /** Of all items, after this entry. */
+    allPasswordHistory: (after?: string): Promise<AllPasswordHistory> =>
+      call('GET', `/vault/history${after ? `?after=${after}` : ''}`, allPasswordHistorySchema),
     /** One entry, or all of them. */
     forgetPasswords: (itemId: string, entry?: string) =>
       send('DELETE', `/vault/items/${itemId}/history${entry ? `/${entry}` : ''}`),
+
+    attachments: (): Promise<Attachments> => call('GET', '/vault/attachments', attachmentsSchema),
+    createAttachment: (input: CreateAttachment) => send('POST', '/vault/attachments', input),
+    writeSegment: (
+      id: string,
+      index: number,
+      bytes: Uint8Array<ArrayBuffer>,
+      signal: AbortSignal,
+    ) => send('PUT', `/vault/attachments/${id}/segments/${index}`, bytes, { signal }),
+    completeAttachment: (id: string) => send('POST', `/vault/attachments/${id}/complete`),
+    readSegment: (id: string, index: number, length: number, signal: AbortSignal) =>
+      read(`/vault/attachments/${id}/segments/${index}`, length, signal),
+    deleteAttachment: (id: string) => send('DELETE', `/vault/attachments/${id}`),
+
+    shares: async (): Promise<OwnShare[]> => (await call('GET', '/shares', sharesSchema)).shares,
+    createShare: (input: CreateShare) => send('POST', '/shares', input),
+    revokeShare: (id: string) => send('DELETE', `/shares/${id}`),
+    lookAtShare: (id: string, accessToken: string): Promise<ShareState> =>
+      call('POST', `/shares/${id}/look`, shareStateSchema, { accessToken }),
+    openShare: async (id: string, input: Input<typeof openShareRequestSchema>): Promise<string> =>
+      (await call('POST', `/shares/${id}/open`, sharePayloadSchema, input)).payload,
+
+    emergency: (): Promise<Emergency> => call('GET', '/emergency', emergencySchema),
+    createContactKey: (input: Input<typeof contactKeyRequestSchema>) =>
+      send('PUT', '/emergency/key', input),
+    removeContactKey: (proof: Proof) => send('POST', '/emergency/key/remove', proof),
+    findContact: (email: string): Promise<FoundContact> =>
+      call('POST', '/emergency/contacts/find', foundContactSchema, { email }),
+    addContact: (input: Input<typeof addContactRequestSchema>) =>
+      send('POST', '/emergency/contacts', input),
+    answerContact: (id: string, input: Input<typeof answerRequestSchema>) =>
+      send('POST', `/emergency/contacts/${id}/answer`, input),
+    removeContact: (id: string) => send('DELETE', `/emergency/contacts/${id}`),
+    requestAccess: (id: string) => send('POST', `/emergency/owners/${id}/request`),
+    cancelAccess: (id: string) => send('POST', `/emergency/owners/${id}/cancel`),
+    openReleased: (id: string): Promise<ReleasedVault> =>
+      call('POST', `/emergency/owners/${id}/open`, releasedVaultSchema),
+    releasedChanges: (id: string, since: number): Promise<VaultPage> =>
+      call('GET', `/emergency/owners/${id}/changes?since=${since}`, vaultPageSchema),
+    releasedAttachments: (id: string): Promise<Attachments> =>
+      call('GET', `/emergency/owners/${id}/attachments`, attachmentsSchema),
+    readReleasedSegment: (
+      id: string,
+      file: string,
+      index: number,
+      length: number,
+      signal: AbortSignal,
+    ) => read(`/emergency/owners/${id}/attachments/${file}/segments/${index}`, length, signal),
+
+    notifications: async (): Promise<Notification[]> =>
+      (await call('GET', '/account/notifications', notificationsSchema)).notifications,
+    readNotifications: () => send('POST', '/account/notifications/read'),
 
     /** Takes the first five digits of fingerprints. */
     breachRanges: async (prefixes: string[]): Promise<BreachRange[]> =>

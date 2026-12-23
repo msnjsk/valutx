@@ -25,6 +25,7 @@ import {
   MAX_CHANGES,
   MAX_CONTENT_BYTES,
   MAX_FOLDER_DEPTH,
+  MAX_OLDER_HISTORY,
   MAX_REQUEST_BYTES,
   type TagContent,
   tagContentSchema,
@@ -120,7 +121,14 @@ interface Target {
   basedOn?: number;
 }
 export type Edit =
-  | (Target & { op: 'put-item'; content: ItemDraft; oldPassword?: string | undefined })
+  | (Target & {
+      op: 'put-item';
+      content: ItemDraft;
+      oldPassword?: string | undefined;
+      /** From a backup. */
+      history?: Omit<HistoryEntry, 'id'>[];
+      passwordChangedAt?: string | undefined;
+    })
   | (Target & { op: 'put-folder'; content: Draft<FolderContent> })
   | (Target & { op: 'put-tag'; content: Draft<TagContent> })
   | (Target & {
@@ -210,7 +218,10 @@ function* inRequests(changes: VaultChange[]): Generator<VaultChange[]> {
 }
 
 /** What the store needs from the server. */
-export type VaultApi = Pick<ApiClient, 'vaultChanges' | 'changeVault' | 'passwordHistory'>;
+export type VaultApi = Pick<
+  ApiClient,
+  'vaultChanges' | 'changeVault' | 'passwordHistory' | 'allPasswordHistory'
+>;
 
 export class VaultStore {
   private state = EMPTY;
@@ -833,20 +844,38 @@ export class VaultStore {
             ? edit.content.folderId
             : null;
         const tagIds = edit.content.tagIds.filter((tagId) => exists(tags, tagId));
-        const since = passwordTime(items.get(id)?.content, edit.content, meta.modifiedAt);
+        const since = edit.passwordChangedAt
+          ? { passwordChangedAt: edit.passwordChangedAt }
+          : passwordTime(items.get(id)?.content, edit.content, meta.modifiedAt);
         const content = { ...edit.content, ...meta, ...since, folderId, tagIds };
         const ciphertext = await this.encrypt('vault-item', id, content, itemContentSchema);
         const change = { op: 'put-item' as const, ...target, ciphertext, folderId, tagIds };
-        if (!edit.oldPassword) return change;
-        const history: HistoryContent = {
-          schemaVersion: CONTENT_VERSION,
-          itemId: id,
-          password: edit.oldPassword,
-          replacedAt: meta.modifiedAt,
+        const old = async (password: string, replacedAt: string) => {
+          const history: HistoryContent = {
+            schemaVersion: CONTENT_VERSION,
+            itemId: id,
+            password,
+            replacedAt,
+          };
+          const entry = crypto.randomUUID();
+          const purpose = 'password-history';
+          const envelope = await this.encrypt(purpose, entry, history, historyContentSchema);
+          return { id: entry, ciphertext: envelope };
         };
-        const entry = crypto.randomUUID();
-        const old = await this.encrypt('password-history', entry, history, historyContentSchema);
-        return { ...change, history: { id: entry, ciphertext: old } };
+        const older = (edit.history ?? [])
+          .toSorted((a, b) => a.replacedAt.localeCompare(b.replacedAt))
+          .slice(-MAX_OLDER_HISTORY);
+        return {
+          ...change,
+          ...(edit.oldPassword ? { history: await old(edit.oldPassword, meta.modifiedAt) } : {}),
+          ...(older.length > 0
+            ? {
+                olderHistory: await Promise.all(
+                  older.map((entry) => old(entry.password, entry.replacedAt)),
+                ),
+              }
+            : {}),
+        };
       }
       case 'put-folder': {
         const { parentId } = edit.content;
@@ -862,6 +891,29 @@ export class VaultStore {
       default:
         return { op: edit.op, ...target };
     }
+  }
+
+  /** Of every item, for a backup. Needs the server. */
+  async allHistory(): Promise<Map<string, HistoryEntry[]>> {
+    const rows: { id: string; itemId: string; ciphertext: string }[] = [];
+    for (let after: string | undefined, more = true; more; after = rows.at(-1)?.id) {
+      const page = await this.api.allPasswordHistory(after);
+      rows.push(...page.entries);
+      more = page.more && page.entries.length > 0;
+    }
+    const found = new Map<string, HistoryEntry[]>();
+    for (const { id, itemId, ciphertext } of rows) {
+      try {
+        const purpose = 'password-history';
+        const content = await this.decrypt(purpose, id, ciphertext, historyContentSchema);
+        if (content.itemId !== itemId) continue;
+        const { password, replacedAt } = content;
+        found.set(itemId, [...(found.get(itemId) ?? []), { id, password, replacedAt }]);
+      } catch {
+        // Damaged. It could not be shown in the app either.
+      }
+    }
+    return found;
   }
 
   /** Newest first. Entries that do not open or belong to another item are only counted. */

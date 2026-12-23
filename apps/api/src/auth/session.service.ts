@@ -178,7 +178,7 @@ export class SessionService {
             securitySettings: true,
             twoFactor: { select: { enabledAt: true } },
             recoveryConfigs: {
-              where: { method: 'RECOVERY_KEY', revokedAt: null },
+              where: { method: 'RECOVERY_KEY' },
               select: { createdAt: true },
             },
           },
@@ -211,6 +211,7 @@ export class SessionService {
       passwordHistoryLimit: user.securitySettings?.passwordHistoryLimit ?? 20,
       clipboardClearSeconds: user.securitySettings?.clipboardClearSeconds ?? 30,
       breachCheckEnabled: user.securitySettings?.breachCheckEnabled ?? false,
+      shareMailEnabled: user.securitySettings?.shareMailEnabled ?? true,
       breachCheckAvailable: this.env.BREACH_CHECK_ENABLED,
       vaultStorage: vaultStorage(this.env),
     };

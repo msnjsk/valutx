@@ -83,8 +83,8 @@ export function addChange(
         tagIds: op === 'put-item' ? change.tagIds : [],
         parentId: op === 'put-folder' ? change.parentId : null,
       };
-      const old = op === 'put-item' ? change.history : undefined;
-      return { ...entry, put, history: old ? [...entry.history, old] : entry.history };
+      const old = op === 'put-item' ? [change.olderHistory ?? [], change.history ?? []].flat() : [];
+      return { ...entry, put, history: [...entry.history, ...old] };
     }
     case 'trash-item':
       return { ...known('item'), trashed: true };

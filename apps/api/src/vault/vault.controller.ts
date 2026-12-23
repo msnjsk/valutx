@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
+  type AllPasswordHistory,
   type PasswordHistory,
   vaultChangesRequestSchema,
   type VaultPage,
@@ -47,6 +48,16 @@ export class VaultController {
     @ZodBody(vaultChangesRequestSchema) body: z.infer<typeof vaultChangesRequestSchema>,
   ): Promise<{ revision: number }> {
     return this.vault.change(auth, body);
+  }
+
+  @Get('history')
+  @ApiOperation({ summary: 'Encrypted earlier passwords of all items, in pages. For a backup.' })
+  @ApiQuery({ name: 'after', required: false, schema: { type: 'string', format: 'uuid' } })
+  allHistory(
+    @Auth() auth: AuthContext,
+    @Query('after', new ParseUUIDPipe({ optional: true })) after?: string,
+  ): Promise<AllPasswordHistory> {
+    return this.vault.allHistory(auth, after);
   }
 
   @Get('items/:id/history')

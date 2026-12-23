@@ -16,5 +16,9 @@ export const LIMITS = {
   linkByAddress: { name: 'link', max: 30, windowSeconds: 15 * MINUTE },
   /** Enough for a vault with 10,000 passwords. */
   breachCheck: { name: 'breach-check', max: 1000, windowSeconds: HOUR },
+  shareByAddress: { name: 'share-address', max: 60, windowSeconds: 15 * MINUTE },
+  sharePassword: { name: 'share-password', max: 10, windowSeconds: HOUR },
+  findContact: { name: 'find-contact', max: 20, windowSeconds: HOUR },
+  emergencyRequest: { name: 'emergency-request', max: 3, windowSeconds: 24 * HOUR },
   recoveryByAddress: { name: 'recovery', max: 10, windowSeconds: HOUR },
 } as const satisfies Record<string, Limit>;

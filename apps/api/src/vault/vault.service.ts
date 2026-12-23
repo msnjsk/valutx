@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   MAX_FOLDER_DEPTH,
+  type AllPasswordHistory,
   type PasswordHistory,
   VAULT_LIMITS,
   type VaultChange,
@@ -15,6 +16,7 @@ import { ApiException } from '../common/api.exception.js';
 import { fromBase64Url, toBase64Url } from '../common/zod.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
+import { FileStore } from '../files/file-store.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../infrastructure/prisma.service.js';
 import { vaultStorage } from './storage.js';
@@ -23,6 +25,7 @@ type Db = Prisma.TransactionClient;
 type Of<Op extends VaultChange['op']> = Extract<VaultChange, { op: Op }>;
 
 const PAGE_SIZE = 200;
+const HISTORY_PAGE = 500;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PURGE_BATCH = 500;
 
@@ -39,12 +42,14 @@ export class VaultService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(FileStore) private readonly files: FileStore,
   ) {}
 
-  async changesSince(auth: AuthContext, since: number): Promise<VaultPage> {
+  /** Without any check of who is asking: the caller has done that. */
+  async read(ownerId: string, since: number): Promise<{ vaultId: string; page: VaultPage }> {
     const { vaultId, ...result } = await this.prisma.$transaction(
       async (db) => {
-        const vault = await db.vault.findUniqueOrThrow({ where: { ownerId: auth.userId } });
+        const vault = await db.vault.findUniqueOrThrow({ where: { ownerId } });
         const query = {
           where: { vaultId: vault.id, revision: { gt: BigInt(since) } },
           orderBy: { revision: 'asc' },
@@ -80,6 +85,11 @@ export class VaultService {
       // One moment for all three tables.
       { isolationLevel: 'RepeatableRead' },
     );
+    return { vaultId, page: result };
+  }
+
+  async changesSince(auth: AuthContext, since: number): Promise<VaultPage> {
+    const { vaultId, page: result } = await this.read(auth.userId, since);
     if (!result.more) {
       // Shown in the list of devices. Nothing depends on it.
       const { deviceId } = auth;
@@ -99,8 +109,9 @@ export class VaultService {
     { keyVersion, changes }: z.infer<typeof vaultChangesRequestSchema>,
   ): Promise<{ revision: number }> {
     if (vaultStorage(this.env) === 'closed') throw new ApiException('vault_closed');
+    const lostFiles: string[] = [];
     try {
-      return await this.prisma.$transaction(
+      const result = await this.prisma.$transaction(
         async (db) => {
           // Locks the row, so changes of one vault happen one after the other.
           const vault = await db.vault.update({
@@ -108,11 +119,15 @@ export class VaultService {
             data: { revision: { increment: changes.length } },
           });
           if (vault.keyVersion !== keyVersion) throw new ApiException('outdated');
-          const writer = new Writer(db, vault.id, keyVersion);
+          const writer = new Writer(db, vault.id, keyVersion, lostFiles);
           let revision = vault.revision - BigInt(changes.length);
           for (const change of changes) await writer.apply(change, (revision += 1n));
           await writer.check(changes);
-          if (changes.some((change) => change.op === 'put-item' && change.history)) {
+          if (
+            changes.some(
+              (change) => change.op === 'put-item' && (change.history ?? change.olderHistory),
+            )
+          ) {
             const { userId } = auth;
             const settings = await db.userSecuritySettings.findUnique({ where: { userId } });
             await trimHistory(db, userId, settings?.passwordHistoryLimit ?? 20);
@@ -121,6 +136,9 @@ export class VaultService {
         },
         { timeout: 20_000, maxWait: 10_000 },
       );
+      // Only now: a transaction that fails must not have deleted anything.
+      await this.files.remove(lostFiles);
+      return result;
     } catch (error) {
       // An id that exists, here or in another vault. The two look the same to the client.
       if (isUniqueViolation(error)) throw new ApiException('outdated');
@@ -140,6 +158,23 @@ export class VaultService {
         keyVersion,
         ciphertext: toBase64Url(ciphertext),
       })),
+    };
+  }
+
+  async allHistory(auth: AuthContext, after?: string): Promise<AllPasswordHistory> {
+    const rows = await this.prisma.passwordHistory.findMany({
+      where: { item: { vault: { ownerId: auth.userId } }, ...(after ? { id: { gt: after } } : {}) },
+      orderBy: { id: 'asc' },
+      take: HISTORY_PAGE + 1,
+    });
+    return {
+      entries: rows.slice(0, HISTORY_PAGE).map(({ id, itemId, keyVersion, ciphertext }) => ({
+        id,
+        itemId,
+        keyVersion,
+        ciphertext: toBase64Url(ciphertext),
+      })),
+      more: rows.length > HISTORY_PAGE,
     };
   }
 
@@ -169,6 +204,7 @@ export class VaultService {
     for (const { vaultId, vault } of candidates) {
       const days = vault.owner.securitySettings?.trashRetentionDays ?? 30;
       const deletedAt = { lt: new Date(now - days * DAY_MS) };
+      const lostFiles: string[] = [];
       await this.prisma.$transaction(
         async (db) => {
           // The lock first: a restore at the same moment must win or lose completely.
@@ -186,7 +222,7 @@ export class VaultService {
             where: { id: vaultId },
             data: { revision: { increment: items.length } },
           });
-          const writer = new Writer(db, vaultId, keyVersion);
+          const writer = new Writer(db, vaultId, keyVersion, lostFiles);
           let revision = last - BigInt(items.length);
           for (const item of items) {
             const expectedRevision = Number(item.revision);
@@ -198,6 +234,7 @@ export class VaultService {
         },
         { timeout: 60_000 },
       );
+      await this.files.remove(lostFiles);
     }
   }
 }
@@ -238,6 +275,8 @@ class Writer {
     private readonly db: Db,
     private readonly vaultId: string,
     private readonly keyVersion: number,
+    /** Storage keys of files that belong to deleted items. For the caller, after the transaction. */
+    private readonly lostFiles: string[],
   ) {}
 
   apply(change: VaultChange, revision: bigint): Promise<void> {
@@ -290,16 +329,18 @@ class Writer {
     await db.vaultItemTag.createMany({
       data: unique.map((tagId) => ({ itemId: id, tagId, vaultId })),
     });
-    if (history) {
-      await db.passwordHistory.create({
-        data: {
-          id: history.id,
-          itemId: id,
-          keyVersion,
-          ciphertext: fromBase64Url(history.ciphertext),
-        },
-      });
-    }
+    const entries = [...(change.olderHistory ?? []), ...(history ? [history] : [])];
+    const now = Date.now();
+    await db.passwordHistory.createMany({
+      data: entries.map((entry, index) => ({
+        id: entry.id,
+        itemId: id,
+        keyVersion,
+        ciphertext: fromBase64Url(entry.ciphertext),
+        // The order decides which ones are kept.
+        createdAt: new Date(now - entries.length + 1 + index),
+      })),
+    });
   }
 
   private async putNamed(
@@ -332,6 +373,10 @@ class Writer {
     );
     await this.db.vaultItemTag.deleteMany({ where: { itemId: change.id, vaultId: this.vaultId } });
     await this.db.passwordHistory.deleteMany({ where: { itemId: change.id } });
+    const files = { itemId: change.id, vaultId: this.vaultId };
+    const rows = await this.db.attachment.findMany({ where: files, select: { storageKey: true } });
+    await this.db.attachment.deleteMany({ where: files });
+    this.lostFiles.push(...rows.map(({ storageKey }) => storageKey));
   }
 
   private async purgeNamed(
