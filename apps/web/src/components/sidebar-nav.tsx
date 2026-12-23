@@ -1,0 +1,52 @@
+'use client';
+import { cn, Logo } from '@vaultx/ui';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { NAV_GROUPS } from '@/lib/navigation';
+
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+
+  return (
+    <nav aria-label="Main" className="px-3 pb-6">
+      <Link
+        href="/"
+        onClick={() => onNavigate?.()}
+        className="mb-2 flex h-14 items-center gap-2.5 rounded-md px-2 text-base font-semibold tracking-tight"
+      >
+        <Logo />
+        VaultX
+      </Link>
+      {NAV_GROUPS.map((group, index) => (
+        <ul
+          key={group.label}
+          aria-label={group.label}
+          className={cn('space-y-0.5 py-3', index > 0 && 'border-t border-line')}
+        >
+          {group.items.map(({ href, label, icon: Icon }) => {
+            const active = isActive(href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  onClick={() => onNavigate?.()}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex h-8 items-center gap-2.5 rounded-md px-2 text-sm text-ink-muted transition-colors hover:bg-hover hover:text-ink',
+                    active &&
+                      'bg-accent-soft font-medium text-accent-ink hover:bg-accent-soft hover:text-accent-ink',
+                  )}
+                >
+                  <Icon aria-hidden className="size-4 shrink-0" />
+                  {label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ))}
+    </nav>
+  );
+}
