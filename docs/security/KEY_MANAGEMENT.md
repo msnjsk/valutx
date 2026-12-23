@@ -1,6 +1,7 @@
 # Key management
 
-Status: **proposal, waiting for approval and review. Nothing here is implemented.** The formats are in
+Status: **approved by the owner on 2026-12-23, not independently reviewed.** The key operations exist in
+`packages/crypto`. The flows with the server follow from Phase 3 on. The formats are in
 [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md).
 
 ## 1. Keys

@@ -3,10 +3,10 @@
 Self-hosted password manager. Security and data integrity come before speed. Read
 `docs/architecture/SYSTEM_ARCHITECTURE.md` and `docs/security/THREAT_MODEL.md` before design changes.
 
-**Current state: Phase 1 done, Phase 2 designed. No encryption exists.** The proposal is
-`docs/security/ENCRYPTION_ARCHITECTURE.md`. Write no encryption code until the owner approves it
-(Gate A in `SECURITY_CHECKLIST.md`), and store no vault data before Gate C. Work one phase at a time,
-when asked.
+**Current state: Phases 1 and 2 done. No accounts or vault storage exist.** `packages/crypto` implements
+`docs/security/ENCRYPTION_ARCHITECTURE.md`; change the two together, and give any format change a new
+suite number. Store no vault data before Gate C in `docs/security/SECURITY_CHECKLIST.md` (independent
+design review). Work one phase at a time, when asked.
 
 ## Commands
 
@@ -29,6 +29,7 @@ running.
 
 ## Conventions
 
+- Import `@vaultx/crypto/password` only in the key derivation worker; it loads WebAssembly.
 - TypeScript strict, ES modules. Relative imports end in `.js` in `packages/*` and `apps/api`.
 - API injection uses explicit `@Inject(Token)`; tests run through a transform without type metadata.
 - Logs are an allow-list (`apps/api/src/common/logger.ts`). Do not log request objects.

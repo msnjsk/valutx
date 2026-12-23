@@ -1,8 +1,10 @@
 # Encryption specification, version 1
 
-Status: **proposal, waiting for approval and review. Nothing here is implemented.** The words "must"
-and "must not" are requirements on the later code. VaultX must not be called zero-knowledge until an
-independent review has confirmed the design and the implementation.
+Status: **approved by the owner on 2026-12-23, not independently reviewed.** Sections 3, 4 and 6 are
+implemented in `packages/crypto`. The record content of section 5 follows in Phase 4, and the worker
+inside the web app (section 7) in Phase 3. No app uses the package for data yet. The words "must" and
+"must not" are requirements. VaultX must not be called zero-knowledge until an independent review has
+confirmed the design and the implementation.
 
 Related: [THREAT_MODEL.md](THREAT_MODEL.md) (T and D numbers), [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md),
 [RECOVERY_MODEL.md](RECOVERY_MODEL.md), [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md).
@@ -194,13 +196,15 @@ key and a non-extractable wrapping key.
 
 A browser needs `'wasm-unsafe-eval'` to compile WebAssembly. A worker has the policy from its own
 HTTP response, so **only the response of the worker script gets it and the policy of the pages stays
-as it is**. Tested on 2026-12-23 in Chromium 156: the page and a worker without the keyword could not
-compile WebAssembly; a worker with it could. Firefox and Safari are not tested yet. The page policy
+as it is**. Tested on 2026-12-23 in Chromium 156 with the
+built package: a worker with the keyword gave the results of the test vectors; the page, and a worker
+without the keyword, stopped with an error. Firefox and Safari are not tested yet. The page policy
 has no `worker-src`, so workers fall back to `script-src`; the implementation has to add an explicit
 `worker-src 'self'`.
 
-libsodium includes a fallback in plain JavaScript. If WebAssembly is not available, VaultX must show an
-error instead of using it. The extension manifest needs the keyword for its pages in Phase 7.
+If WebAssembly is not available, VaultX must show an error and must not use a slower implementation.
+The package checks this before it loads libsodium. The ES module build of 0.8.4 contains no plain
+JavaScript fallback; other builds may, so check this again when updating. The extension manifest needs the keyword for its pages in Phase 7.
 
 Vault keys are imported as non-extractable HKDF keys after unlock. This makes copying harder for
 injected code; it does not stop such code from decrypting while the vault is unlocked.
@@ -209,7 +213,7 @@ injected code; it does not stop such code from decrypting while the vault is unl
 
 | Candidate                 | For                                                                    | Against                                                                                                                             |
 | ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `libsodium-wrappers-sumo` | Active; C library reviewed by Matthew Green in 2017 (v1.0.12, v1.0.13) | About 390 KB compressed; the review is old, does not cover the JavaScript build, and we have not checked how far it covers Argon2id |
+| `libsodium-wrappers-sumo` | Active; C library reviewed by Matthew Green in 2017 (v1.0.12, v1.0.13) | About 190 KB compressed; the review is old, does not cover the JavaScript build, and we have not checked how far it covers Argon2id |
 | `hash-wasm`               | 30 KB, active, no dependencies                                         | We found no audit                                                                                                                   |
 | `@noble/hashes`           | Plain JavaScript, no change to the CSP; audited in 2022                | About 5 times slower; we could not confirm that the audit included Argon2                                                           |
 | `argon2id` (OpenPGP.js)   | Very small                                                             | Last release 2023; no audit statement in its README                                                                                 |
@@ -237,7 +241,13 @@ malicious server on Bitwarden, LastPass and Dashlane. We compared the design wit
 
 ## 10. Test plan
 
-Vectors are JSON files in `packages/crypto/test-vectors`, so that mobile apps can use them.
+The tests are in `packages/crypto/src`. Vectors are JSON files in `packages/crypto/test-vectors`, so that
+mobile apps can use them. `vaultx-v1.json` is written by `scripts/generate-vectors.mjs`, a second
+implementation of this specification that uses only `node:crypto`. The published vectors come from
+Wycheproof.
+
+In the Chromium test, encrypting 5000 small records took 0.6 s and decrypting them 0.8 s, on the laptop
+of section 3.
 
 | Area       | Tests                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------- |

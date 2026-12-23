@@ -18,7 +18,7 @@ export function AppShell({ theme, children }: { theme: Theme; children: ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar theme={theme} />
         <p className="border-b border-line bg-warn-soft px-4 py-2 text-sm text-warn sm:px-6">
-          Foundation build. Encryption is not implemented, so nothing can be saved.
+          Early build. Accounts and vault storage do not exist yet, so nothing can be saved.
         </p>
         <main
           id="main"

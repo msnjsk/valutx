@@ -4,18 +4,22 @@ A box is ticked only when a named test or a dated review proves it. An intention
 
 ## Gate A: before encryption code is written
 
-- [ ] The owner has approved the decisions in [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)
+- [x] The owner has approved the decisions in [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md):
+      2026-12-23
 
 ## Gate B: before `packages/crypto` counts as finished
 
-- [ ] Every row of the test plan (specification, section 10) has a passing test
-- [ ] Test vectors are committed, and a second implementation gives the same results
-- [ ] No other package calls `crypto.subtle` or an encryption library (lint rule)
-- [ ] No `Math.random()` in the repository (lint rule)
-- [ ] The worker policy works in Chromium, Firefox and Safari; the page policy is not looser than before
-- [ ] Without WebAssembly or without HTTPS there is an error and no fallback
+- [x] Every row of the test plan (specification, section 10) has a passing test: `packages/crypto/src`
+- [x] Test vectors are committed, and a second implementation gives the same results:
+      `scripts/generate-vectors.mjs`
+- [x] No other package calls `crypto.subtle` or an encryption library (lint rule)
+- [x] No `Math.random()` in the repository (lint rule)
+- [ ] The worker policy works in Chromium, Firefox and Safari; the page policy is not looser than
+      before. Chromium 156 works; Firefox and Safari are not tested
+- [x] Without WebAssembly or without HTTPS there is an error and no fallback: `password.test.ts`,
+      `primitives.test.ts`
 - [ ] Argon2id is measured on a low-end phone and an old laptop
-- [ ] The library version is pinned, and its integrity hash is in the lock file
+- [x] The library version is pinned, and its integrity hash is in the lock file
 
 ## Gate C: before vault data is stored (Phase 4)
 

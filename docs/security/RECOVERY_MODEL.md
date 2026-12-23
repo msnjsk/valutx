@@ -1,6 +1,7 @@
 # Recovery model
 
-Status: **proposal, waiting for approval and review. Nothing here is implemented.**
+Status: **approved by the owner on 2026-12-23, not independently reviewed.** Creating and reading a
+recovery key exists in `packages/crypto`. The server side and the screens do not exist yet.
 
 ## 1. Principle
 

@@ -1,7 +1,7 @@
 # Cryptographic threat model
 
-Status: updated with the Phase 2 proposal, **not reviewed**. It describes what the protocol must withstand. No
-encryption is implemented yet, so none of the mitigations marked "Phase 2" or later exist. VaultX
+Status: updated for Phase 2, **not independently reviewed**. The cryptography exists as a tested
+package, `packages/crypto`, but no app uses it for data yet. Mitigations of later phases do not exist. VaultX
 must not be called zero-knowledge or production-ready until an independent review has confirmed it.
 
 ## 1. What is protected
@@ -94,7 +94,7 @@ controlled by E3.
 
 ## 5. Cryptographic decisions
 
-**Proposed on 2026-12-23, not approved and not reviewed.** Full reasons are in
+**Approved by the owner on 2026-12-23, not independently reviewed.** Full reasons are in
 [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md).
 
 | Id  | Question                                               | Recommendation                                                                  | Rejected, and why                                                                                                                                 |
@@ -121,13 +121,14 @@ controlled by E3.
 
 ## 7. How the claims will be tested
 
-| Property                                             | Test                                            | Phase         |
-| ---------------------------------------------------- | ----------------------------------------------- | ------------- |
-| Logs and errors contain no secrets                   | `apps/api/src/app.test.ts`                      | **1, exists** |
-| Records cannot link across vaults                    | `apps/api/test/database.test.ts`                | **1, exists** |
-| The app role cannot change the schema                | `apps/api/test/database.test.ts`                | **1, exists** |
-| The extension ignores untrusted senders              | `apps/browser-extension/src/messages.test.ts`   | **1, exists** |
-| Password generation is unbiased                      | `packages/password-generator/src/index.test.ts` | **1, exists** |
-| Changed, moved or mislabelled envelopes are rejected | Crypto tests and vectors                        | 2             |
-| Weak KDF parameters from the server are refused      | Crypto tests                                    | 2             |
-| Captured traffic of a full session has no plaintext  | End-to-end test with marker secrets             | 4             |
+| Property                                                   | Test                                            | Phase         |
+| ---------------------------------------------------------- | ----------------------------------------------- | ------------- |
+| Logs and errors contain no secrets                         | `apps/api/src/app.test.ts`                      | **1, exists** |
+| Records cannot link across vaults                          | `apps/api/test/database.test.ts`                | **1, exists** |
+| The app role cannot change the schema                      | `apps/api/test/database.test.ts`                | **1, exists** |
+| The extension ignores untrusted senders                    | `apps/browser-extension/src/messages.test.ts`   | **1, exists** |
+| Password generation is unbiased                            | `packages/password-generator/src/index.test.ts` | **1, exists** |
+| Changed, moved or mislabelled envelopes are rejected       | `packages/crypto/src/envelope.test.ts`          | **2, exists** |
+| Weak KDF parameters from the server are refused            | `packages/crypto/src/password.test.ts`          | **2, exists** |
+| An old password does not open the vault key after a change | `packages/crypto/src/keys.test.ts`              | **2, exists** |
+| Captured traffic of a full session has no plaintext        | End-to-end test with marker secrets             | 4             |
