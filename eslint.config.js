@@ -79,5 +79,31 @@ export default tseslint.config(
       'no-restricted-imports': 'off',
     },
   },
+  {
+    // Everything but server.ts also runs in browsers.
+    files: ['packages/crypto/src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/testing.ts', 'packages/crypto/src/server.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: ['node:*'] }] },
+  },
+  {
+    // In the apps, Node's own cryptography is as much out of place as a library.
+    files: ['apps/*/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'node:crypto',
+              allowImportNames: ['randomUUID'],
+              message: cryptoMessage,
+            },
+          ],
+          patterns: [{ group: cryptoLibraries, message: cryptoMessage }],
+        },
+      ],
+    },
+  },
   { files: ['scripts/**/*.mjs'], rules: { 'no-console': 'off' } },
 );

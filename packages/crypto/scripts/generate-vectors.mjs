@@ -147,6 +147,12 @@ const vectors = {
       Buffer.alloc(4096, 0x61),
       true,
     ),
+    envelope(
+      'TOTP secret, key held by the server',
+      { purpose: 'totp-secret', scopeId: USER, recordId: USER, keyVersion: 1 },
+      fixed('totp', 20),
+      true,
+    ),
   ],
 };
 writeFileSync(

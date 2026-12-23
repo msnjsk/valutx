@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
-    "types": []
+    "types": ["node"]
   },
   "exclude": ["src/**/*.test.ts", "src/testing.ts"]
 }

@@ -11,6 +11,10 @@
     "./password": {
       "types": "./dist/password.d.ts",
       "default": "./dist/password.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
     }
   },
   "scripts": {
@@ -24,7 +28,7 @@
     "libsodium-wrappers-sumo": "0.8.4"
   },
   "devDependencies": {
-    "@types/node": "^22.19.0",
+    "@types/node": "^24.10.0",
     "@vaultx/config": "workspace:*"
   }
 }

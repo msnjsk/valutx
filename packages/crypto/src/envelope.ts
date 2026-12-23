@@ -29,6 +29,8 @@ const PURPOSES = {
   'password-history': 'content',
   'attachment-key': 'key',
   'attachment-metadata': 'content',
+  // Not vault data: the key belongs to the server. Used only by server.ts.
+  'totp-secret': 'content',
   // Reserved: these fail until their phase specifies them.
   'private-key': 'reserved',
   'attachment-chunk': 'reserved',
