@@ -1,0 +1,41 @@
+# VaultX
+
+A self-hosted password manager, designed so that the server stores only data it cannot read.
+
+> **Foundation build (Phase 1). Do not store real passwords.** Encryption, accounts and vault storage
+> are not implemented. The interface shows empty states and nothing can be saved.
+
+## Start
+
+```sh
+pnpm install
+pnpm setup:dev
+pnpm dev
+```
+
+Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
+[development guide](docs/development/DEVELOPMENT_GUIDE.md).
+
+## What exists
+
+- Web app: design system, navigation, light and dark theme, strict Content Security Policy
+- API: configuration, logging, error handling, rate limit, health checks, OpenAPI
+- Database schema with 22 models, a restricted application role, and tests of the constraints
+- Browser extension shell: popup and service worker, no permissions
+- Password generation library (not connected to the interface yet)
+- Docker images and Compose files with nginx, optional TLS, backup and restore
+
+## Documentation
+
+| Topic                                    | File                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| System design and phase plan             | [SYSTEM_ARCHITECTURE.md](docs/architecture/SYSTEM_ARCHITECTURE.md)       |
+| Inside each app                          | [COMPONENT_ARCHITECTURE.md](docs/architecture/COMPONENT_ARCHITECTURE.md) |
+| Threats and open cryptographic decisions | [THREAT_MODEL.md](docs/security/THREAT_MODEL.md)                         |
+| Tables and metadata privacy              | [DATABASE_SCHEMA.md](docs/database/DATABASE_SCHEMA.md)                   |
+| API                                      | [API_DOCUMENTATION.md](docs/api/API_DOCUMENTATION.md)                    |
+| Installation                             | [DOCKER_DEPLOYMENT.md](docs/deployment/DOCKER_DEPLOYMENT.md)             |
+| Backups                                  | [BACKUP_RESTORE.md](docs/deployment/BACKUP_RESTORE.md)                   |
+
+Phase 2 adds `ENCRYPTION_ARCHITECTURE.md`, `KEY_MANAGEMENT.md`, `RECOVERY_MODEL.md` and
+`SECURITY_CHECKLIST.md`.

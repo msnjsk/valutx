@@ -1,0 +1,200 @@
+# System architecture
+
+Status: Phase 1. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
+design that later phases implement, and may change after the Phase 2 security review.
+
+## 1. Goals, in order
+
+1. The server cannot read vault content, even if its operator or an attacker wants it to.
+2. No user data is lost or silently overwritten.
+3. One person can run it on one Ubuntu server.
+4. Features comparable to established password managers.
+
+When two goals conflict, the higher one wins. For example, server-side search would help goal 4 and
+is rejected because of goal 1.
+
+## 2. System context
+
+```mermaid
+flowchart LR
+  subgraph trusted["Trusted: the user's device"]
+    web["Web app<br/>(Next.js in the browser)"]
+    ext["Browser extension<br/>(Manifest V3)"]
+    mob["Mobile app<br/>(after Phase 9)"]
+  end
+  subgraph server["Untrusted for secrets: the server"]
+    nginx["nginx<br/>TLS, routing"]
+    next["Next.js server<br/>pages, no vault data"]
+    api["NestJS API"]
+    pg[("PostgreSQL<br/>ciphertext and metadata")]
+    redis[("Redis<br/>rate limits, jobs")]
+    files[("Attachment storage<br/>ciphertext")]
+  end
+  hibp["Breach range API<br/>(optional)"]
+  web & ext & mob -->|"HTTPS: ciphertext,<br/>authentication key"| nginx
+  nginx --> next
+  nginx --> api
+  api --> pg & redis & files
+  web & ext -.->|"first 5 hex digits of a SHA-1"| hibp
+```
+
+The **trust boundary** is the edge of the device. Plaintext, the master password and every key that
+can decrypt vault data stay on the left side.
+
+The web app has one weakness that no design removes: the server delivers its JavaScript. A
+compromised server can deliver code that steals the master password. See threat T2.
+
+## 3. Components
+
+| Component                     | Responsibility                                       | Must never                                               |
+| ----------------------------- | ---------------------------------------------------- | -------------------------------------------------------- |
+| `apps/web`                    | User interface; encrypts and decrypts in the browser | Handle vault data in server components or route handlers |
+| `apps/browser-extension`      | Autofill, capture, generator                         | Send the vault to a content script                       |
+| `apps/api`                    | Accounts, sessions, storage and sync of envelopes    | Accept or return decrypted vault data                    |
+| `packages/crypto`             | The only implementation of the protocol              | Be bypassed or copied                                    |
+| `packages/validation`         | Zod schemas for both sides of the API                | Hold secrets in error messages                           |
+| `packages/api-client`         | Typed HTTP client that validates responses           | Log request bodies                                       |
+| `packages/shared-types`       | Types without runtime behaviour                      |                                                          |
+| `packages/ui`                 | Design tokens and accessible components              | Fetch data                                               |
+| `packages/password-generator` | CSPRNG-based generation                              | Use `Math.random()`                                      |
+
+[COMPONENT_ARCHITECTURE.md](COMPONENT_ARCHITECTURE.md) describes the inside of each app.
+
+## 4. Runtime topology
+
+**Built.** `docker-compose.yml` runs six containers on three networks.
+
+```mermaid
+flowchart LR
+  user((Browser)) -->|"443, or 8080 locally"| nginx
+  subgraph public
+    nginx
+  end
+  subgraph edge["edge (no outside route)"]
+    web["web :3000"]
+    api["api :4000"]
+  end
+  subgraph data["data (no outside route)"]
+    pg[("postgres :5432")]
+    redis[("redis :6379")]
+    migrate["migrate<br/>(runs once)"]
+  end
+  nginx -->|/api| api
+  nginx -->|/| web
+  api --> pg & redis
+  migrate -->|"owner role"| pg
+```
+
+- Only nginx publishes a port.
+- `edge` and `data` are internal, so a compromised app container cannot call out. This also limits
+  SSRF. Features that need outside access (email, breach checks if proxied) will get their own
+  narrow route.
+- Migrations run in a separate container as the schema owner. The API uses the role `vaultx_app`,
+  which can change rows and cannot change the schema.
+
+## 5. Main flows
+
+### 5.1 Sign in and unlock (Planned, Phases 2 and 3)
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant C as Client
+  participant S as API
+  U->>C: email, master password
+  C->>S: email
+  S-->>C: KDF salt and parameters
+  Note over C: Refuse parameters below the built-in minimum
+  Note over C: master key = Argon2id(password, salt)<br/>authentication key, wrapping key = HKDF(master key)
+  C->>S: authentication key
+  Note over S: Compare with the Argon2id verifier,<br/>check the second factor, rate limit
+  S-->>C: session cookie, wrapped vault key
+  Note over C: Unwrap the vault key.<br/>Keep it in memory only
+```
+
+For an unknown email the server returns stable fake parameters, derived by HMAC from the email, so
+that the answer does not reveal which accounts exist.
+
+### 5.2 Save an item (Planned, Phase 4)
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as API
+  participant D as PostgreSQL
+  Note over C: Create the UUID, encrypt with the item context<br/>as authenticated data
+  C->>S: PUT item (envelope, last known revision)
+  S->>D: BEGIN, lock the vault row
+  alt item is still at that revision
+    S->>D: vault.revision + 1, write the item
+    S-->>C: 200, new revision
+  else item changed meanwhile
+    S-->>C: 409, current envelope
+    Note over C: Resolve the conflict locally
+  end
+```
+
+### 5.3 Sync and conflicts (Planned, Phase 6)
+
+Each vault has one counter, `revision`. Every change takes the next number and stamps it on the row.
+A client asks for "everything above revision N". Permanent deletions leave tombstones, so a device
+that was offline learns of them.
+
+Rules when an offline change meets a newer server version:
+
+1. Both sides edited: the server version stays, and the offline version is saved as a second item
+   marked as a conflict copy. Nothing is merged by guesswork and nothing is dropped.
+2. Edited on one side, moved to trash on the other: the edit wins and the item is restored.
+3. Permanently deleted on the server: the offline edit is kept as a new item with a new id.
+
+The result depends only on the server order, not on device clocks.
+
+## 6. Decisions
+
+| #   | Decision                                                                   | Reason                                                                                   | Rejected                                        |
+| --- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| A1  | Item category, title, website and favourite flag are inside the ciphertext | The server has no use for them, and they reveal a lot                                    | Plaintext `type` column for server-side filters |
+| A2  | Search and filters run only on the client                                  | Same; a vault is small enough to index in memory                                         | Encrypted search, which leaks access patterns   |
+| A3  | Web and API share one origin                                               | Session cookies can be `SameSite=Strict`, no CORS                                        | Separate `api.` host                            |
+| A4  | Clients create the ids of vault records                                    | The id is authenticated together with the ciphertext, so it must exist before encryption | Database-generated ids                          |
+| A5  | Composite foreign keys `(id, vaultId)`                                     | The database itself rejects links between vaults                                         | Checks only in application code                 |
+| A6  | `NoAction` between folder and items                                        | A folder with items cannot be deleted by accident                                        | `SetNull`, `Cascade`                            |
+| A7  | Two database roles                                                         | An injection flaw cannot change the schema                                               | One owner role                                  |
+| A8  | Logs by allow-list                                                         | A new sensitive field cannot leak by default; redaction lists fail open                  | `pino` redaction paths                          |
+| A9  | Theme in a cookie, applied by the server                                   | No inline script, so the CSP needs no exception                                          | `next-themes`                                   |
+| A10 | Packages compile to `dist` as ES modules                                   | The API runs on plain Node without a bundler                                             | Consuming TypeScript sources                    |
+| A11 | TypeScript 6.0, Prisma 7.10                                                | `typescript-eslint` does not support 7 yet; Prisma 8 has no matching client release      | Latest major at any price                       |
+| A12 | nginx serves `/api`, Next.js serves the rest                               | API traffic does not pass through the Next.js server                                     | Next.js as API proxy in production              |
+
+## 7. Cross-cutting concerns
+
+| Concern          | State                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| Configuration    | **Built.** Zod checks the environment at start. Errors name the variable, never the value        |
+| Errors           | **Built.** One shape: `{ error: { code, message, requestId } }`. Text comes from the status code |
+| Logging          | **Built.** JSON with id, method, path, status, duration                                          |
+| Rate limiting    | **Partly built.** Global limit, counted per process. Must move to Redis before login exists      |
+| Security headers | **Built.** Strict CSP with nonce for pages, `default-src 'none'` for the API                     |
+| API version      | **Built.** Prefix `/api/v1`. A breaking change gets `/api/v2`                                    |
+| Background jobs  | **Planned.** BullMQ, first needed for email in Phase 3                                           |
+| CSRF             | **Planned, Phase 3.** `SameSite=Strict` plus an `Origin` check on every unsafe method            |
+
+## 8. Capacity
+
+The target is up to a few hundred users on one server. There is one API process. Running several is
+possible once the rate limits are in Redis, because the API holds no other state. PostgreSQL
+availability relies on backups, not on replication.
+
+## 9. Phase plan
+
+| Phase             | Result                                                    | Gate to the next phase              |
+| ----------------- | --------------------------------------------------------- | ----------------------------------- |
+| 1 Foundation      | This repository                                           | All apps start                      |
+| 2 Cryptography    | `packages/crypto`, protocol specification, test vectors   | **Security review of the design**   |
+| 3 Authentication  | Accounts, sessions, second factor, devices                | Security tests pass                 |
+| 4 Vault           | Items, folders, generator, history, trash                 |                                     |
+| 5 Security centre | Password health, breach check                             |                                     |
+| 6 Synchronisation | Offline access, conflicts                                 |                                     |
+| 7 Extension       | Autofill and capture                                      | Origin-matching review              |
+| 8 Advanced        | Sharing, attachments, import and export, emergency access |                                     |
+| 9 Production      | Independent review, penetration test                      | Only now may real secrets be stored |
