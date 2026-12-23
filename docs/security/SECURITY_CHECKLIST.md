@@ -33,7 +33,9 @@ A box is ticked only when a named test or a dated review proves it. An intention
 ## Gate C: before vault data is stored (Phase 4)
 
 - [ ] A person who did not write the design has reviewed it; name and date are recorded here
-- [ ] The open decision D10 is decided (D11 was decided on 2026-12-23)
+- [x] The decisions D10 and D11 are made: by the owner, 2026-12-23
+- [ ] Before key rotation is offered: tests show that it needs a new password, and that a client refuses a
+      lower key version (D10)
 - [ ] The findings of that review are closed or accepted in the threat model
 - [ ] Marker secrets do not appear in the traffic, database, logs or browser storage of a full session
 - [ ] A client refuses changed KDF parameters, swapped records and old formats from a hostile test server

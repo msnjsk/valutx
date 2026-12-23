@@ -62,8 +62,9 @@ The first eight are explained in section 11 of the specification.
 3. Is the derived authentication key acceptable, or is OPAQUE needed?
 4. Is it acceptable that a server can hide records or return old ones?
 5. Is one vault key with a derived key per envelope better here than random item keys?
-6. Known weakness T27: after a rotation, a server can return the old wrapped vault key. If the password
-   stayed the same, the client accepts it. Is the proposal in D10 sufficient?
+6. Known weakness T27: after a rotation, a server can return the old wrapped vault key. Rotation
+   is not built yet. The owner decided that it always includes a new password and that clients remember the
+   highest key version (D10). Is that sufficient?
 7. Known weakness T28: the authentication key is not tied to a server. The owner accepted this (D11).
    Do you agree?
 8. Is the server cryptography sound (specification, section 13)?

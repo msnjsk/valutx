@@ -68,16 +68,25 @@ backup and the old password (T25). The interface must offer rotation when the us
 
 ## 6. Vault key rotation
 
+A rotation always includes a new master password (D10). The interface offers no rotation without one, and
+the client refuses a new password that is equal to the current one. Otherwise a server could return the old
+wrapped key later, and the unchanged password would open it (T27).
+
 1. Synchronise, then open every record. If one cannot be opened, stop and tell the user; do not drop
    it.
 2. Create a new vault key with `keyVersion + 1`. Encrypt every item, folder, tag and history entry
    again. Wrap the file keys again; file contents are not encrypted again.
-3. Send everything in one request. The server applies it in one transaction, and only if the vault
+3. Derive new keys from the new password and a new salt, as in section 5, and wrap the new vault key.
+4. Send everything in one request, with the new credentials. The server applies it in one transaction, and only if the vault
    revision has not changed. Otherwise the client starts again.
-4. Recovery keys and emergency contacts still hold the old key. The server removes these
+5. Recovery keys and emergency contacts still hold the old key. The server removes these
    configurations in the same transaction, and the user is asked to create them again.
 
-Limits: a person who copied old ciphertext and the old key keeps access to that copy. File contents
+Each client remembers the highest `keyVersion` it has seen for each vault, also after signing out. The
+number is not secret. If a server returns a lower one, the client stops, writes nothing and tells the user.
+
+Limits: the old password, typed on a device that has not seen the new version, still opens the old key.
+A person who copied old ciphertext and the old key keeps access to that copy. File contents
 stay readable for somebody who already knew the file key. Passwords that may be known have to be
 changed at the websites.
 
