@@ -1,0 +1,10 @@
+{
+  "extends": "@vaultx/config/tsconfig/base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "declaration": false,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": ["src", "test", "prisma.config.ts", "vitest.config.ts"]
+}
