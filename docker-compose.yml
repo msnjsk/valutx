@@ -80,6 +80,11 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      ATTACHMENTS_DIR: /data
+      ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-50}
+      ATTACHMENT_QUOTA_MB: ${ATTACHMENT_QUOTA_MB:-1024}
+    volumes:
+      - attachments:/data
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -152,3 +157,4 @@ networks:
 
 volumes:
   postgres-data:
+  attachments:

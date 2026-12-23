@@ -9,4 +9,5 @@ apps/api/src/generated
 backups
 docs
 infrastructure/nginx/certs
-.dev-mail
+**/.dev-mail
+**/.dev-files

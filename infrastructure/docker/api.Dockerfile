@@ -25,6 +25,8 @@ FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=bundle /out ./
+# A new volume takes over the owner. Nothing else is writable.
+RUN mkdir /data && chown node:node /data && chmod 700 /data
 USER node
 EXPOSE 4000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s \
