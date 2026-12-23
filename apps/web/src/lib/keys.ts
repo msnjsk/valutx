@@ -1,0 +1,119 @@
+/** From what the user types to what the server gets. Keys and passwords stay in memory. */
+import {
+  type Argon2idParams,
+  createKdfSalt,
+  createVaultKey,
+  CryptoError,
+  KDF_PROFILES,
+  type RecoveryKeys,
+  rewrapVaultKey,
+  unwrapVaultKey,
+  type VaultKey,
+  type VaultKeyId,
+  type WrappingKey,
+} from '@vaultx/crypto';
+import type { Credentials, KdfParameters, Session } from '@vaultx/validation';
+import type { KdfReply, KdfRequest } from '@/workers/kdf.worker';
+
+export const toText = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
+
+export const toBytes = (text: string): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
+
+export interface PasswordKeys {
+  /** Encoded for the request. Proves the password to the server and opens nothing. */
+  authenticationKey: string;
+  wrappingKey: WrappingKey;
+}
+
+/** One worker for each derivation; ending it releases its memory. */
+function runWorker(request: KdfRequest): Promise<KdfReply> {
+  const worker = new Worker('/kdf-worker.js', { type: 'module' });
+  return new Promise<KdfReply>((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<KdfReply>) => resolve(data);
+    worker.onerror = () => reject(new CryptoError('unavailable'));
+    worker.postMessage(request);
+  }).finally(() => worker.terminate());
+}
+
+async function derive(password: string, salt: Uint8Array, params: Argon2idParams) {
+  const reply = await runWorker({ password, salt, params });
+  if (!reply.ok) throw new CryptoError(reply.code);
+  const { authenticationKey, wrappingKey } = reply;
+  const encoded = toText(authenticationKey);
+  authenticationKey.fill(0);
+  return { authenticationKey: encoded, wrappingKey };
+}
+
+/** With the salt that the server names. The worker refuses parameters that are not on the list. */
+export const passwordKeys = (password: string, { kdf, kdfSalt }: KdfParameters) =>
+  derive(password, toBytes(kdfSalt), kdf);
+
+export const vaultKeyId = (session: Pick<Session, 'user' | 'vault'>): VaultKeyId => ({
+  userId: session.user.id,
+  vaultId: session.vault.id,
+  keyVersion: session.vault.keyVersion,
+});
+
+/** Fails with `decryption-failed` if the password was wrong. */
+export const openVault = (session: Session, wrappingKey: WrappingKey): Promise<VaultKey> =>
+  unwrapVaultKey(wrappingKey, vaultKeyId(session), toBytes(session.vault.wrappedVaultKey));
+
+async function newPassword(password: string) {
+  const kdf = { ...KDF_PROFILES.standard };
+  const salt = createKdfSalt();
+  const keys = await derive(password, salt, kdf);
+  const { authenticationKey, wrappingKey } = keys;
+  return { wrappingKey, credentials: { kdf, kdfSalt: toText(salt), authenticationKey } };
+}
+
+/** KEY_MANAGEMENT.md, section 2. The vault key is made here and nowhere else. */
+export async function createAccountKeys(
+  password: string,
+  id: VaultKeyId,
+): Promise<{ credentials: Credentials; vaultKey: VaultKey }> {
+  const { credentials, wrappingKey } = await newPassword(password);
+  // Opens the wrapped key once as a check.
+  const { vaultKey, wrappedVaultKey } = await createVaultKey(wrappingKey, id);
+  return { credentials: { ...credentials, wrappedVaultKey: toText(wrappedVaultKey) }, vaultKey };
+}
+
+/** The same vault key for a new password. `from` is the old password or the recovery key. */
+export async function credentialsForNewPassword(
+  from: WrappingKey,
+  password: string,
+  id: VaultKeyId,
+  wrappedVaultKey: string,
+): Promise<{ credentials: Credentials; vaultKey: VaultKey }> {
+  // First, so that a wrong old password fails before the slow part.
+  await unwrapVaultKey(from, id, toBytes(wrappedVaultKey));
+  const { credentials, wrappingKey } = await newPassword(password);
+  const wrapped = await rewrapVaultKey(from, wrappingKey, id, toBytes(wrappedVaultKey));
+  // Checked before it replaces the only other copy.
+  const vaultKey = await unwrapVaultKey(wrappingKey, id, wrapped);
+  return { credentials: { ...credentials, wrappedVaultKey: toText(wrapped) }, vaultKey };
+}
+
+export async function wrapForRecovery(
+  session: Session,
+  from: WrappingKey,
+  recovery: RecoveryKeys,
+): Promise<{ recoveryAuthenticationKey: string; wrappedVaultKey: string }> {
+  const id = vaultKeyId(session);
+  const { wrappingKey, authenticationKey } = recovery;
+  const wrapped = await rewrapVaultKey(
+    from,
+    wrappingKey,
+    id,
+    toBytes(session.vault.wrappedVaultKey),
+  );
+  await unwrapVaultKey(wrappingKey, id, wrapped);
+  return {
+    recoveryAuthenticationKey: toText(authenticationKey),
+    wrappedVaultKey: toText(wrapped),
+  };
+}

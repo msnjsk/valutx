@@ -5,3 +5,4 @@ pnpm-lock.yaml
 apps/api/src/generated
 apps/api/prisma/migrations
 next-env.d.ts
+apps/web/public/kdf-worker.js

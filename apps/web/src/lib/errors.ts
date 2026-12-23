@@ -1,0 +1,46 @@
+import { ApiError } from '@vaultx/api-client';
+import { CryptoError, type CryptoErrorCode } from '@vaultx/crypto';
+import type { AuthErrorCode } from '@vaultx/validation';
+
+const API: Record<AuthErrorCode, string> = {
+  invalid_credentials: 'The email address or the password is wrong.',
+  second_factor_required: 'Enter the code from your authenticator app.',
+  invalid_code: 'This code is wrong or was already used. Wait for the next one.',
+  link_invalid: 'This link has expired or was already used. Ask for a new one.',
+  account_exists: 'There is already an account with this address. Sign in instead.',
+  registration_unavailable: 'New accounts cannot be created on this server at the moment.',
+  recovery_expired: 'This took too long, or the recovery key was changed. Start again.',
+  not_signed_in: 'Your session has ended. Sign in again.',
+  too_many_attempts: 'Too many attempts.',
+  outdated: 'This was changed in another place in the meantime. Reload the page and try again.',
+};
+const CRYPTO: Record<CryptoErrorCode, string> = {
+  'decryption-failed': 'The password is wrong.',
+  'invalid-recovery-key': 'The recovery key has a typing error. Compare each group.',
+  'unsupported-kdf':
+    'The server asked for weak or unknown security settings. For your protection, nothing was sent. Contact the administrator.',
+  'unsupported-envelope': 'The server sent key data that this version cannot read.',
+  'invalid-input': 'This password cannot be used.',
+  unavailable:
+    'This browser cannot run the encryption. Open VaultX with HTTPS in a current browser.',
+};
+
+/** Fixed texts only: an error must never show what was typed. */
+export function errorText(error: unknown): string {
+  if (error instanceof CryptoError) return CRYPTO[error.code];
+  if (error instanceof ApiError) {
+    if (error.code in API) {
+      const text = API[error.code as AuthErrorCode];
+      if (!error.retryAfterSeconds) return text;
+      const minutes = Math.ceil(error.retryAfterSeconds / 60);
+      return `${text} Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+    }
+    if (error.status === 429) return 'Too many requests. Wait a minute and try again.';
+    if (error.status >= 500) return 'The server has a problem. Try again later.';
+    return 'The server did not accept the request.';
+  }
+  return 'The server cannot be reached. Check your connection.';
+}
+
+export const hasCode = (error: unknown, code: AuthErrorCode) =>
+  error instanceof ApiError && error.code === code;

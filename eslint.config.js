@@ -29,6 +29,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/next-env.d.ts',
       'apps/api/src/generated/**',
+      'apps/web/public/kdf-worker.js',
     ],
   },
   ...tseslint.configs.strict,
@@ -101,6 +102,25 @@ export default tseslint.config(
             },
           ],
           patterns: [{ group: cryptoLibraries, message: cryptoMessage }],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/workers/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: cryptoLibraries, message: cryptoMessage },
+            { group: ['node:crypto', '@vaultx/crypto/server'], message: cryptoMessage },
+            {
+              group: ['@vaultx/crypto/password'],
+              message: 'Loads WebAssembly, which only the key derivation worker may do.',
+            },
+          ],
         },
       ],
     },

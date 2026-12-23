@@ -1,6 +1,13 @@
 export { cn } from './cn.js';
 export { Button, type ButtonProps } from './components/button.js';
 export { Dialog, DialogClose, DialogContent, DialogTrigger } from './components/dialog.js';
+export {
+  Checkbox,
+  Notice,
+  PasswordField,
+  TextField,
+  type TextFieldProps,
+} from './components/field.js';
 export { Logo } from './components/logo.js';
 export {
   Menu,

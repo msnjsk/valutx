@@ -12,6 +12,8 @@ export function contentSecurityPolicy(nonce: string, isDevelopment: boolean): st
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
+    // Only /kdf-worker.js exists. Its own response carries workerSecurityPolicy.
+    "worker-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",
     "form-action 'self'",
@@ -19,3 +21,9 @@ export function contentSecurityPolicy(nonce: string, isDevelopment: boolean): st
     "frame-ancestors 'none'",
   ].join('; ');
 }
+
+/**
+ * Only for the key derivation worker, which needs WebAssembly for Argon2id. It cannot connect to
+ * anything, so the password cannot leave it except as a message to the page.
+ */
+export const workerSecurityPolicy = "default-src 'none'; script-src 'wasm-unsafe-eval'";

@@ -13,8 +13,10 @@ import {
 } from '@vaultx/ui';
 import { Bell, CircleUserRound, Lock, Menu as MenuIcon, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ITEM_TYPE_NAV } from '@/lib/navigation';
 import type { Theme } from '@/lib/theme';
+import { useSession, useVault } from '@/lib/vault';
 import { CommandSearch } from './command-search';
 import { ServerStatus } from './server-status';
 import { SidebarNav } from './sidebar-nav';
@@ -46,7 +48,7 @@ function QuickAdd() {
         </Button>
       </MenuTrigger>
       <MenuContent>
-        <MenuNote>Items cannot be saved until encryption is built.</MenuNote>
+        <MenuNote>Items cannot be saved yet. Vault storage comes next.</MenuNote>
         {ITEM_TYPE_NAV.map(({ href, label, icon: Icon }) => (
           <MenuItem key={href} disabled>
             <Icon aria-hidden />
@@ -58,7 +60,28 @@ function QuickAdd() {
   );
 }
 
+function AccountMenu() {
+  const router = useRouter();
+  const { signOut } = useVault();
+  const { user } = useSession();
+  return (
+    <Menu>
+      <MenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Account">
+          <CircleUserRound aria-hidden />
+        </Button>
+      </MenuTrigger>
+      <MenuContent>
+        <MenuNote>{user.email}</MenuNote>
+        <MenuItem onSelect={() => router.push('/settings/account')}>Account settings</MenuItem>
+        <MenuItem onSelect={() => void signOut().catch(() => undefined)}>Sign out</MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+}
+
 export function TopBar({ theme }: { theme: Theme }) {
+  const { lock } = useVault();
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-line bg-canvas px-3 sm:px-5">
       <MobileNav />
@@ -82,19 +105,9 @@ export function TopBar({ theme }: { theme: Theme }) {
           </MenuContent>
         </Menu>
         <ThemeMenu initialTheme={theme} />
-        <Menu>
-          <MenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Account">
-              <CircleUserRound aria-hidden />
-            </Button>
-          </MenuTrigger>
-          <MenuContent>
-            <MenuNote>You are not signed in. Accounts are not built yet.</MenuNote>
-          </MenuContent>
-        </Menu>
-        <Tooltip content="There is no vault to lock yet.">
-          {/* aria-disabled keeps the button focusable, so the reason can be read. */}
-          <Button variant="ghost" size="icon" aria-label="Lock vault" aria-disabled>
+        <AccountMenu />
+        <Tooltip content="Lock vault">
+          <Button variant="ghost" size="icon" aria-label="Lock vault" onClick={lock}>
             <Lock aria-hidden />
           </Button>
         </Tooltip>

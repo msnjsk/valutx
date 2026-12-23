@@ -170,12 +170,12 @@ export const SETTINGS_SECTIONS = [
   {
     slug: 'account',
     label: 'Account',
-    text: 'Email address, master password and account deletion.',
+    text: 'Email address and master password.',
   },
   {
     slug: 'security',
     label: 'Security',
-    text: 'Two-factor authentication, auto-lock and clipboard clearing.',
+    text: 'Two-factor authentication and auto-lock.',
   },
   {
     slug: 'encryption',
@@ -185,12 +185,12 @@ export const SETTINGS_SECTIONS = [
   {
     slug: 'devices',
     label: 'Devices',
-    text: 'Rename or revoke the devices that can sync your vault.',
+    text: 'Rename or revoke the devices that have signed in.',
   },
   {
     slug: 'sessions',
     label: 'Sessions',
-    text: 'Review where you are signed in and sign out remotely.',
+    text: 'Where you are signed in, and what happened in your account.',
   },
   { slug: 'appearance', label: 'Appearance', text: 'Colour theme for this browser.' },
   {
@@ -202,7 +202,7 @@ export const SETTINGS_SECTIONS = [
   {
     slug: 'recovery',
     label: 'Recovery',
-    text: 'Recovery key and emergency contact. Without one, a forgotten master password cannot be reset.',
+    text: 'Without a recovery key, a forgotten master password means a lost vault.',
   },
   { slug: 'export', label: 'Data export', text: 'Create an encrypted backup of your vault.' },
   { slug: 'import', label: 'Data import', text: 'Import CSV files from another password manager.' },

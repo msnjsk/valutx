@@ -28,3 +28,21 @@ describe('createApiClient', () => {
     },
   );
 });
+
+describe('sessions', () => {
+  it('reports an ended session, and how long to wait after too many attempts', async () => {
+    const onSignedOut = vi.fn();
+    const answer = (status: number, code: string, headers = {}) => {
+      const error = { code, message: 'x', requestId: 'r1' };
+      const fetch = async () => Response.json({ error }, { status, headers });
+      return createApiClient({ baseUrl: '/api/v1', fetch, onSignedOut });
+    };
+    await expect(answer(401, 'invalid_credentials').session()).rejects.toThrow();
+    expect(onSignedOut).not.toHaveBeenCalled();
+    await expect(answer(401, 'not_signed_in').session()).rejects.toThrow();
+    expect(onSignedOut).toHaveBeenCalledOnce();
+    await expect(
+      answer(429, 'too_many_attempts', { 'retry-after': '90' }).session(),
+    ).rejects.toMatchObject({ retryAfterSeconds: 90 });
+  });
+});

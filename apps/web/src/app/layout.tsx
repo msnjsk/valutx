@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
-import { AppShell } from '@/components/app-shell';
 import { Providers } from '@/components/providers';
 import { parseTheme, THEME_COOKIE } from '@/lib/theme';
 import './globals.css';
@@ -19,9 +18,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" data-theme={theme}>
       <body>
-        <Providers>
-          <AppShell theme={theme}>{children}</AppShell>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
