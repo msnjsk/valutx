@@ -31,11 +31,15 @@ const PURPOSES = {
   'attachment-metadata': 'content',
   // Not vault data: the key belongs to the server. Used only by server.ts.
   'totp-secret': 'content',
-  // Reserved: these fail until their phase specifies them.
-  'private-key': 'reserved',
-  'attachment-chunk': 'reserved',
-  'share-payload': 'reserved',
-  backup: 'reserved',
+  'emergency-contact': 'content',
+  'share-info': 'content',
+  'private-key': 'key',
+  'share-payload': 'content',
+  backup: 'key',
+  // Contexts of other formats: files.ts and contact.ts. An envelope with them is refused.
+  'attachment-chunk': 'other',
+  'backup-content': 'other',
+  'emergency-vault-key': 'other',
 } as const;
 
 export type EnvelopePurpose = keyof typeof PURPOSES;
@@ -72,8 +76,8 @@ function uuidBytes(id: string): Bytes {
 
 function kindOf(purpose: EnvelopePurpose): 'key' | 'content' {
   // Object.hasOwn: the value may come from code that is not type-checked.
-  const kind = Object.hasOwn(PURPOSES, purpose) ? PURPOSES[purpose] : 'reserved';
-  if (kind === 'reserved') throw new CryptoError('invalid-input');
+  const kind = Object.hasOwn(PURPOSES, purpose) ? PURPOSES[purpose] : 'other';
+  if (kind === 'other') throw new CryptoError('invalid-input');
   return kind;
 }
 

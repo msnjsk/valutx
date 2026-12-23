@@ -25,6 +25,7 @@
     "vectors": "node scripts/generate-vectors.mjs"
   },
   "dependencies": {
+    "hpke": "1.1.10",
     "libsodium-wrappers-sumo": "0.8.4"
   },
   "devDependencies": {

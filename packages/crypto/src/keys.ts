@@ -42,6 +42,8 @@ const RECORD_PURPOSES = [
   'password-history',
   'attachment-key',
   'attachment-metadata',
+  'emergency-contact',
+  'share-info',
 ] as const;
 export type RecordPurpose = (typeof RECORD_PURPOSES)[number];
 
@@ -67,7 +69,8 @@ export async function splitSecret(
   }
 }
 
-function wrappingContext(wrappingKey: WrappingKey, id: VaultKeyId): EnvelopeContext {
+/** Which envelope of a vault key this wrapping key opens. Internal. */
+export function wrappingContext(wrappingKey: WrappingKey, id: VaultKeyId): EnvelopeContext {
   return {
     purpose: WRAPPING_PURPOSES[wrappingKey.origin],
     scopeId: id.userId,

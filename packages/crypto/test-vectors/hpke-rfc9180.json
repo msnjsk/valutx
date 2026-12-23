@@ -1,0 +1,27 @@
+{
+  "source": "Official vectors of RFC 9180 (cfrg/draft-irtf-cfrg-hpke, commit 5f503c5), base mode, DHKEM(X25519, HKDF-SHA256), HKDF-SHA512, AES-256-GCM.",
+  "info": "4f6465206f6e2061204772656369616e2055726e",
+  "skRm": "bdd8943c1e60191f3ea4e69fc4f322aa1086db9650f1f952fdce88395a4bd1af",
+  "pkRm": "aa7bddcf5ca0b2c0cf760b5dffc62740a8e761ec572032a809bebc87aaf7575e",
+  "enc": "c12ba9fb91d7ebb03057d8bea4398688dcc1d1d1ff3b97f09b96b9bf89bd1e4a",
+  "encryptions": [
+    {
+      "aad": "436f756e742d30",
+      "ct": "186cbeffd80fd68862b09d968a944c9f1ecc1c3f5dbcd1e26973ec30a9856f006f7bb472c3e30fff57ced669fc",
+      "nonce": "d654f65e557737ea2a0b5489",
+      "pt": "4265617574792069732074727574682c20747275746820626561757479"
+    },
+    {
+      "aad": "436f756e742d31",
+      "ct": "26f19180ac025f865e8383809317e472474b91afbdbd0e402800bca5c299157fefd833aec48ec220eedd683c31",
+      "nonce": "d654f65e557737ea2a0b5488",
+      "pt": "4265617574792069732074727574682c20747275746820626561757479"
+    },
+    {
+      "aad": "436f756e742d32",
+      "ct": "f88e47ddcc2c74544f29072db709386e2f87885bffb4f2a79ccde9564b76231e647bfa12e7d25949a844ec4e70",
+      "nonce": "d654f65e557737ea2a0b548b",
+      "pt": "4265617574792069732074727574682c20747275746820626561757479"
+    }
+  ]
+}

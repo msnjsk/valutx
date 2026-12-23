@@ -16,6 +16,7 @@ const cryptoLibraries = [
   'argon2*',
   '@noble/*',
   'crypto-js',
+  'hpke',
   'openpgp',
   'tweetnacl*',
   'node-forge',

@@ -303,6 +303,9 @@ importers:
 
   packages/crypto:
     dependencies:
+      hpke:
+        specifier: 1.1.10
+        version: 1.1.10
       libsodium-wrappers-sumo:
         specifier: 0.8.4
         version: 0.8.4
@@ -2998,6 +3001,9 @@ packages:
   hookified@3.3.1:
     resolution: {integrity: sha512-ORUEDMQ9CkwDKKg4hAwMiCQ4famgD9kSsVzpfsDlyviBRWJ1As3M9yaJvpIH702Ru7MJGFnOLeabeHKxwqE/5A==}
     engines: {node: '>=22.18.0'}
+
+  hpke@1.1.10:
+    resolution: {integrity: sha512-7jncBw+ZrgPtUt9CTe70sghBMggZQ1EwcIY32pwBuvRG7FMmBwmFzRUEfDEAOHnCVMafLKnW0D383USoTo5ukA==}
 
   html-encoding-sniffer@7.0.0:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
@@ -6730,6 +6736,8 @@ snapshots:
   hookified@1.15.1: {}
 
   hookified@3.3.1: {}
+
+  hpke@1.1.10: {}
 
   html-encoding-sniffer@7.0.0(@noble/hashes@1.8.2):
     dependencies:

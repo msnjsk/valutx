@@ -159,8 +159,8 @@ describe('context', () => {
     await expectCode(envelopes.seal(key, { ...context, ...change }, secret), 'invalid-input');
   });
 
-  it.each(['private-key', 'attachment-chunk', 'share-payload', 'backup', 'constructor'])(
-    'refuses the reserved or unknown purpose %s',
+  it.each(['attachment-chunk', 'backup-content', 'emergency-vault-key', 'constructor'])(
+    'refuses the purpose %s, which is of another format or unknown',
     async (name) => {
       const purpose = name as EnvelopePurpose;
       const key = await newKey();

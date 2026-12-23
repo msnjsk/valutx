@@ -92,8 +92,70 @@ function recovery(name) {
   return { name, secret: hex(secret), text, ...split(secret, 'recovery') };
 }
 
+/** Sharing by link, SHARING_FILES_BACKUP.md section 1. */
+function share(name, text) {
+  const none = Buffer.alloc(0);
+  const secret = fixed(`${name} secret`, 32);
+  const linkKey = hkdf(secret, none, 'vaultx/v1/share/wrap');
+  const accessToken = hex(hkdf(secret, none, 'vaultx/v1/share/access'));
+  const base = { name, link: secret.toString('base64url'), accessToken };
+  if (text === null) return { ...base, shareKey: hex(linkKey) };
+  const salt = fixed(`${name} salt`, 16);
+  const stretched = argon2Sync('argon2id', {
+    message: Buffer.from(text, 'utf8'),
+    nonce: salt,
+    memory: 65_536,
+    passes: 3,
+    parallelism: 1,
+    tagLength: 32,
+  });
+  const passwordKey = hkdf(stretched, none, 'vaultx/v1/share-password/key');
+  const both = Buffer.concat([linkKey, passwordKey]);
+  return {
+    ...base,
+    password: text,
+    salt: hex(salt),
+    passwordKey: hex(passwordKey),
+    passwordAuthenticationKey: hex(hkdf(both, none, 'vaultx/v1/share/password-auth')),
+    shareKey: hex(hkdf(both, none, 'vaultx/v1/share/combined')),
+  };
+}
+
+function backup(name, text) {
+  const salt = fixed(`${name} salt`, 16);
+  const stretched = argon2Sync('argon2id', {
+    message: Buffer.from(text, 'utf8'),
+    nonce: salt,
+    memory: 131_072,
+    passes: 3,
+    parallelism: 1,
+    tagLength: 32,
+  });
+  const key = hkdf(stretched, Buffer.alloc(0), 'vaultx/v1/backup/wrap');
+  return { name, password: text, salt: hex(salt), key: hex(key) };
+}
+
+function fingerprint(userId, publicKey) {
+  const input = Buffer.concat([
+    Buffer.from(`vaultx/v1/contact-fingerprint\0${userId}\0`, 'utf8'),
+    publicKey,
+  ]);
+  const hash = createHash('sha256').update(input).digest().subarray(0, 15);
+  let value = BigInt(`0x${hex(hash)}`);
+  let text = '';
+  for (let i = 0; i < 24; i += 1) {
+    text =
+      '0123456789ABCDEFGHJKMNPQRSTVWXYZ'[Number(value % 32n)] +
+      (i > 0 && i % 4 === 0 ? '-' : '') +
+      text;
+    value /= 32n;
+  }
+  return { userId, publicKey: hex(publicKey), text };
+}
+
 const wrapped = { scopeId: USER, recordId: VAULT };
 const record = { scopeId: VAULT, recordId: RECORD };
+const own = { scopeId: RECORD, recordId: RECORD, keyVersion: 1 };
 const item = Buffer.from('{"schemaVersion":1,"title":"Beispiel für Tests"}', 'utf8');
 
 const vectors = {
@@ -103,6 +165,9 @@ const vectors = {
     password('strong, decomposed umlaut and spaces', ' Schlu\u0308ssel \u{1F511} ', 131_072),
   ],
   recovery: [recovery('recovery one'), recovery('recovery two')],
+  shares: [share('share without password', null), share('share with password', 'open sesame 42')],
+  backups: [backup('backup', 'a password only for backups')],
+  fingerprints: [fingerprint(USER, fixed('public key', 32))],
   envelopes: [
     envelope(
       'vault key',
@@ -147,6 +212,15 @@ const vectors = {
       Buffer.alloc(4096, 0x61),
       true,
     ),
+    envelope('share', { purpose: 'share-payload', ...own }, item, true),
+    envelope('backup key', { purpose: 'backup', ...own }, fixed('bk', 32), false),
+    envelope(
+      'private key of a contact',
+      { purpose: 'private-key', scopeId: VAULT, recordId: USER, keyVersion: 1 },
+      fixed('sk', 32),
+      false,
+    ),
+    envelope('contact', { purpose: 'emergency-contact', ...record, keyVersion: 1 }, item, true),
     envelope(
       'TOTP secret, key held by the server',
       { purpose: 'totp-secret', scopeId: USER, recordId: USER, keyVersion: 1 },
