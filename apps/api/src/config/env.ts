@@ -1,3 +1,4 @@
+import { EXTENSION_ID } from '@vaultx/shared-types';
 import { z } from 'zod';
 
 const flag = z.enum(['true', 'false']).transform((value) => value === 'true');
@@ -32,6 +33,12 @@ const envSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
   /** The address in the browser: scheme, host and port, without a path. */
   WEB_ORIGIN: webOrigin,
+  /** Extensions that may sign in, as their origins. Empty: the one from this repository. */
+  EXTENSION_IDS: z
+    .string()
+    .regex(/^([a-p]{32}(,[a-p]{32})*)?$/)
+    .default('')
+    .transform((ids) => (ids || EXTENSION_ID).split(',').map((id) => `chrome-extension://${id}`)),
   REGISTRATION_ENABLED: flag.default(true),
   /** Lets users ask Pwned Passwords. Off: the API opens no connection to it. */
   BREACH_CHECK_ENABLED: flag.default(false),

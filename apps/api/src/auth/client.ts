@@ -15,6 +15,11 @@ export const IS_PUBLIC = 'vaultx:public';
 /** Every route needs a session unless it says otherwise. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
+export const EXTENSION = 'vaultx:extension';
+/** The extension may use this route. Without this mark it is refused, so it cannot change the account. */
+export const ExtensionAllowed = () => SetMetadata(EXTENSION, 'allowed');
+export const ExtensionOnly = () => SetMetadata(EXTENSION, 'only');
+
 export const Auth = createParamDecorator((_data: unknown, context: ExecutionContext) => {
   const { auth } = context.switchToHttp().getRequest<AuthenticatedRequest>();
   if (!auth) throw new Error('Auth used on a public route');
@@ -26,8 +31,11 @@ export interface ClientInfo {
   browser: string | null;
   os: string | null;
 }
-export const deviceName = ({ browser, os }: Pick<ClientInfo, 'browser' | 'os'>) =>
-  `${browser ?? 'Browser'}${os ? ` on ${os}` : ''}`;
+export type ClientType = 'WEB' | 'BROWSER_EXTENSION';
+export const deviceName = (
+  { browser, os }: Pick<ClientInfo, 'browser' | 'os'>,
+  type: ClientType = 'WEB',
+) => `${browser ?? 'Browser'}${type === 'WEB' ? '' : ' extension'}${os ? ` on ${os}` : ''}`;
 
 // Order matters: Edge and Opera also call themselves Chrome, and Chrome calls itself Safari.
 const BROWSERS: [RegExp, string][] = [

@@ -44,7 +44,8 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
     next();
   });
 
-  // CORS stays disabled: the web app is same-origin. The extension's origin is added in Phase 7.
+  // CORS stays disabled: the web app is same-origin, and the extension asks the user for access to
+  // this server, after which the browser lets it read the answers.
 
   if (env.API_DOCS_ENABLED) {
     const config = new DocumentBuilder().setTitle('VaultX API').setVersion(APP_VERSION).build();

@@ -29,3 +29,6 @@ export interface ReadinessReport {
 export interface ApiErrorBody {
   error: { code: string; message: string; requestId: string };
 }
+
+/** Follows from the public `key` in the manifest, so it is the same on every computer. */
+export const EXTENSION_ID = 'mlkgmepfnopgkbgclpihnhkidbkfpmbl';

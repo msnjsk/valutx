@@ -9,7 +9,7 @@ import type { Env } from '../config/env.js';
 import { PrismaService } from '../infrastructure/prisma.service.js';
 import { vaultStorage } from '../vault/storage.js';
 import { audit } from './audit.js';
-import type { AuthContext, ClientInfo } from './client.js';
+import type { AuthContext, ClientInfo, ClientType } from './client.js';
 import { deviceName } from './client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,11 +33,11 @@ export class SessionService {
   ) {}
 
   /** Every condition is checked on every request, so a revocation works at once. */
-  async authenticate(token: string): Promise<AuthContext | null> {
+  async authenticate(token: string, type: ClientType): Promise<AuthContext | null> {
     const session = await this.prisma.userSession.findUnique({
       where: { tokenHash: hashRandomSecret(token) },
       include: {
-        device: { select: { revokedAt: true } },
+        device: { select: { revokedAt: true, type: true } },
         user: {
           select: {
             email: true,
@@ -54,6 +54,7 @@ export class SessionService {
       session.expiresAt.getTime() <= now ||
       session.lastUsedAt.getTime() + SESSION_IDLE_MS <= now ||
       session.device.revokedAt ||
+      session.device.type !== type ||
       session.user.status !== 'ACTIVE' ||
       session.user.credential?.credentialVersion !== session.credentialVersion
     ) {
@@ -86,9 +87,10 @@ export class SessionService {
       deviceId?: string | undefined;
       trustedUntil?: Date | undefined;
       client: ClientInfo;
+      type?: ClientType;
     },
   ): Promise<OpenedSession> {
-    const { userId, credentialVersion, client, trustedUntil } = input;
+    const { userId, credentialVersion, client, trustedUntil, type = 'WEB' } = input;
     const now = new Date();
     const known = { browser: client.browser, os: client.os, lastActiveAt: now };
     const trust = trustedUntil ? { trustedUntil } : {};
@@ -106,8 +108,8 @@ export class SessionService {
       const device = await db.userDevice.create({
         data: {
           userId,
-          name: deviceName(client),
-          type: 'WEB',
+          name: deviceName(client, type),
+          type,
           tokenHash: hash,
           ...known,
           ...trust,

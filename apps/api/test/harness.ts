@@ -62,6 +62,8 @@ export async function startApi(overrides: Record<string, string> = {}) {
     readonly replies: Reply[] = [];
     ip = `2001:db8:${randomBytes(2).toString('hex')}:${randomBytes(2).toString('hex')}::1`;
     origin: string | null = env.WEB_ORIGIN;
+    /** Of the extension, which has no cookies. */
+    bearer: string | undefined;
 
     async send(method: string, path: string, body?: unknown): Promise<Reply> {
       const headers: Record<string, string> = {
@@ -69,6 +71,7 @@ export async function startApi(overrides: Record<string, string> = {}) {
         'user-agent': 'Mozilla/5.0 (Windows NT 10.0) Chrome/156.0 Safari/537.36',
         cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
       };
+      if (this.bearer) headers['authorization'] = `Bearer ${this.bearer}`;
       if (this.origin) headers['origin'] = this.origin;
       if (body !== undefined) headers['content-type'] = 'application/json';
       const response = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {

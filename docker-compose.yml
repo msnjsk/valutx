@@ -69,6 +69,7 @@ services:
       # Not from .env, where it names the development server.
       WEB_ORIGIN: http://127.0.0.1:8080
       REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      EXTENSION_IDS: ${EXTENSION_IDS:-}
       BREACH_CHECK_ENABLED: ${BREACH_CHECK_ENABLED:-false}
       BREACH_CHECK_CONNECT_HOST: breach-relay
       AUTH_SECRET: ${AUTH_SECRET:?run node scripts/init-env.mjs}

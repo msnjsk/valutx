@@ -26,7 +26,7 @@ import { RedisService } from '../infrastructure/redis.service.js';
 import { Mailer } from '../mail/mailer.js';
 import * as messages from '../mail/messages.js';
 import { audit } from './audit.js';
-import { type ClientInfo, deviceName } from './client.js';
+import { type ClientInfo, type ClientType, deviceName } from './client.js';
 import { credentialColumns, isUniqueViolation } from './credentials.js';
 import { LIMITS } from './limits.js';
 import { ProofService } from './proof.service.js';
@@ -155,6 +155,7 @@ export class AuthService {
     input: z.infer<typeof loginRequestSchema>,
     deviceToken: string | undefined,
     client: ClientInfo,
+    type: ClientType = 'WEB',
   ): Promise<OpenedSession> {
     await this.limiter.hit(LIMITS.loginByAddress, networkOf(client.ip));
     const user = await this.prisma.user.findUnique({
@@ -164,7 +165,12 @@ export class AuthService {
     const device =
       user && deviceToken
         ? await this.prisma.userDevice.findFirst({
-            where: { tokenHash: hashRandomSecret(deviceToken), userId: user.id, revokedAt: null },
+            where: {
+              tokenHash: hashRandomSecret(deviceToken),
+              userId: user.id,
+              revokedAt: null,
+              type,
+            },
           })
         : null;
     const subject = device ? `device:${device.id}` : `email:${input.email}`;
@@ -193,13 +199,14 @@ export class AuthService {
         deviceId: device?.id,
         trustedUntil: mayTrust ? new Date(Date.now() + TRUST_MS) : undefined,
         client,
+        type,
       });
       await audit(db, 'login.succeeded', { userId, ip: client.ip, deviceId: device?.id });
       return session;
     });
     await this.limiter.reset(LIMITS.loginByAccount, subject);
     if (opened.deviceToken) {
-      this.mailer.send({ to: user.email, ...messages.newDevice(deviceName(client)) });
+      this.mailer.send({ to: user.email, ...messages.newDevice(deviceName(client, type)) });
     }
     return opened;
   }

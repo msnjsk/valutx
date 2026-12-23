@@ -53,6 +53,10 @@ export const loginRequestSchema = z.strictObject({
   ...proof,
   trustDevice: z.boolean().default(false),
 });
+/** The extension has no cookies. It sends and gets the same two tokens in the body instead. */
+export const extensionLoginRequestSchema = loginRequestSchema.extend({
+  deviceToken: token.exactOptional(),
+});
 export const proofRequestSchema = z.strictObject(proof);
 export const changePasswordRequestSchema = z.strictObject({
   ...proof,
@@ -117,6 +121,13 @@ export const sessionSchema = z.strictObject({
   vaultStorage: z.enum(['closed', 'test', 'open']),
 });
 export type Session = z.infer<typeof sessionSchema>;
+export const extensionLoginSchema = z.strictObject({
+  session: sessionSchema,
+  sessionToken: token,
+  /** Only for a new device. */
+  deviceToken: token.exactOptional(),
+});
+export type ExtensionLogin = z.infer<typeof extensionLoginSchema>;
 
 export const twoFactorSetupSchema = z.strictObject({ secret: z.string(), uri: z.string() });
 export type TwoFactorSetup = z.infer<typeof twoFactorSetupSchema>;

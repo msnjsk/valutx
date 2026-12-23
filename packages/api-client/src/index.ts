@@ -8,6 +8,8 @@ import {
   type Credentials,
   type Device,
   devicesSchema,
+  type ExtensionLogin,
+  extensionLoginSchema,
   type KdfParameters,
   type PasswordHistory,
   passwordHistorySchema,
@@ -54,6 +56,8 @@ export interface ApiClientOptions {
   timeoutMs?: number;
   /** The session has ended: expired, revoked, or signed out elsewhere. */
   onSignedOut?: () => void;
+  /** For clients without cookies: the session token. Cookies are then never sent. */
+  token?: () => string | undefined;
 }
 
 /** The password proven again, and a code if the account has a second factor. */
@@ -65,17 +69,19 @@ export interface Proof {
 export type ApiClient = ReturnType<typeof createApiClient>;
 
 export function createApiClient(options: ApiClientOptions) {
-  const { baseUrl, timeoutMs = 10_000, onSignedOut } = options;
+  const { baseUrl, timeoutMs = 10_000, onSignedOut, token } = options;
   const doFetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
 
   async function request(method: string, path: string, body?: unknown) {
+    const bearer = token?.();
     const response = await doFetch(`${baseUrl}${path}`, {
       method,
-      credentials: 'same-origin',
+      credentials: token ? 'omit' : 'same-origin',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
       headers: {
         accept: 'application/json',
+        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? null : JSON.stringify(body),
@@ -140,6 +146,10 @@ export function createApiClient(options: ApiClientOptions) {
       call('POST', '/auth/parameters', kdfParametersSchema, { email }),
     login: (input: Proof & { email: string; trustDevice?: boolean }): Promise<Session> =>
       call('POST', '/auth/login', sessionSchema, input),
+    loginExtension: (
+      input: Proof & { email: string; trustDevice?: boolean; deviceToken?: string },
+    ): Promise<ExtensionLogin> =>
+      call('POST', '/auth/extension/login', extensionLoginSchema, input),
     session: (): Promise<Session> => call('GET', '/auth/session', sessionSchema),
     logout: () => send('POST', '/auth/logout'),
     startRecovery: (input: {

@@ -18,7 +18,7 @@ import {
   type VaultPage,
 } from '@vaultx/validation';
 import type { z } from 'zod';
-import { Auth, type AuthContext } from '../auth/client.js';
+import { Auth, type AuthContext, ExtensionAllowed } from '../auth/client.js';
 import { ApiZodBody, ZodBody } from '../common/zod.js';
 import { VaultService } from './vault.service.js';
 
@@ -28,6 +28,7 @@ import { VaultService } from './vault.service.js';
 export class VaultController {
   constructor(@Inject(VaultService) private readonly vault: VaultService) {}
 
+  @ExtensionAllowed()
   @Get('changes')
   @ApiOperation({ summary: 'Encrypted records that changed after a revision, in pages.' })
   @ApiQuery({ name: 'since', required: false, schema: { type: 'integer', minimum: 0 } })
@@ -36,6 +37,7 @@ export class VaultController {
     return this.vault.changesSince(auth, Number(since));
   }
 
+  @ExtensionAllowed()
   @Post('changes')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Apply up to 100 changes together, or none of them.' })

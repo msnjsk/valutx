@@ -2,6 +2,8 @@ import { Controller, Get, HttpCode, HttpStatus, Inject, Post, Req, Res } from '@
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   emailRequestSchema,
+  type ExtensionLogin,
+  extensionLoginRequestSchema,
   finishRecoveryRequestSchema,
   type KdfParameters,
   loginRequestSchema,
@@ -17,7 +19,15 @@ import { ApiZodBody, ZodBody } from '../common/zod.js';
 import { PrismaService } from '../infrastructure/prisma.service.js';
 import { audit } from './audit.js';
 import { AuthService } from './auth.service.js';
-import { Auth, type AuthContext, Client, type ClientInfo, Public } from './client.js';
+import {
+  Auth,
+  type AuthContext,
+  Client,
+  type ClientInfo,
+  ExtensionAllowed,
+  ExtensionOnly,
+  Public,
+} from './client.js';
 import { Cookies } from './cookies.js';
 import { type OpenedSession, SessionService } from './session.service.js';
 
@@ -69,6 +79,7 @@ export class AuthController {
   }
 
   @Public()
+  @ExtensionAllowed()
   @Post('parameters')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Salt and key derivation profile. Answers for unknown addresses too.' })
@@ -95,12 +106,33 @@ export class AuthController {
     return this.signedIn(opened, response);
   }
 
+  @Public()
+  @ExtensionOnly()
+  @Post('extension/login')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Sign in from the browser extension. Answers with tokens, not cookies.',
+  })
+  @ApiZodBody(extensionLoginRequestSchema)
+  async loginExtension(
+    @ZodBody(extensionLoginRequestSchema) body: z.infer<typeof extensionLoginRequestSchema>,
+    @Client() client: ClientInfo,
+  ): Promise<ExtensionLogin> {
+    const { deviceToken: known, ...input } = body;
+    const opened = await this.auth.login(input, known, client, 'BROWSER_EXTENSION');
+    const { sessionId, sessionToken, deviceToken } = opened;
+    const session = await this.sessions.describe(sessionId);
+    return { session, sessionToken, ...(deviceToken ? { deviceToken } : {}) };
+  }
+
+  @ExtensionAllowed()
   @Get('session')
   @ApiOperation({ summary: 'The current session and what the client needs to unlock the vault.' })
   session(@Auth() auth: AuthContext): Promise<Session> {
     return this.sessions.describe(auth.sessionId);
   }
 
+  @ExtensionAllowed()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'End the current session.' })
