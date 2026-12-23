@@ -13,8 +13,8 @@
 
 Choose one:
 
-- [ ] Vault storage may be built on this design
-- [ ] Vault storage may be built after the findings marked "blocks" are closed
+- [ ] Real vault data may be stored with this design
+- [ ] Real vault data may be stored after the findings marked "blocks" are closed
 - [ ] The design has to change in principle
 
 ## Answers to the questions in section 4 of the brief

@@ -1,7 +1,7 @@
 # Docker deployment
 
-> This build has accounts and no vault storage, and nobody independent has reviewed it. Deploy it to test
-> the installation only.
+> Nobody independent has reviewed this build. A production server has accounts but refuses to store vault
+> items until the review is done, and no setting changes that. Deploy it to test the installation only.
 
 Needs Docker Engine with Compose 2.24 or later, and Node.js 24 to create `.env`.
 

@@ -23,7 +23,7 @@ needs an `Origin` header equal to `WEB_ORIGIN`. The rules are in
 | GET           | `/auth/session`                                         | Account, salt, profile and wrapped vault key                     |
 | POST          | `/auth/logout`                                          | Ends the session                                                 |
 | POST          | `/account/password`                                     | New password; ends the other sessions                            |
-| PATCH         | `/account/settings`                                     | Lock time                                                        |
+| PATCH         | `/account/settings`                                     | Lock time, clipboard, trash, password history                    |
 | POST          | `/account/two-factor/setup`, `/enable`, `/disable`      | Second factor                                                    |
 | POST          | `/account/two-factor/recovery-codes`                    | New recovery codes; the old ones stop working                    |
 | PUT, POST     | `/account/recovery-key`, `/account/recovery-key/remove` | Create or replace, and remove                                    |
@@ -32,6 +32,33 @@ needs an `Origin` header equal to `WEB_ORIGIN`. The rules are in
 | DELETE        | `/account/sessions/:id`                                 | End one session                                                  |
 | POST          | `/account/sessions/end-others`                          | End all others                                                   |
 | GET           | `/account/activity`                                     | The last 50 events                                               |
+
+## Vault
+
+The exact fields are in `packages/validation/src/vault.ts`. The API takes and returns envelopes and never
+decrypted data.
+
+| Method | Path                                                          | Purpose                                                                                 |
+| ------ | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| GET    | `/vault/changes?since=N`                                      | Records above revision N, oldest change first, up to 200. `more` asks for the next page |
+| POST   | `/vault/changes`                                              | Up to 100 changes, applied together or not at all                                       |
+| GET    | `/vault/items/:id/history`                                    | Earlier passwords                                                                       |
+| DELETE | `/vault/items/:id/history`, `/vault/items/:id/history/:entry` | Delete all, or one                                                                      |
+
+A change is `put-item`, `put-folder`, `put-tag`, `trash-item`, `restore-item`, `purge-item`,
+`purge-folder` or `purge-tag`, with `expectedRevision`: 0 for a new record, otherwise the revision that the
+client has seen.
+
+| Code           | Status | Meaning                                                                                      |
+| -------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `outdated`     | 409    | The record changed, the key version is not the current one, or a folder or tag is still used |
+| `vault_full`   | 409    | More than 10,000 items, 1,000 folders or 1,000 tags                                          |
+| `vault_closed` | 503    | This server stores no vault data before the review (Gate C)                                  |
+
+A request may have 1.5 MB, one envelope about 250 KiB of content. Records that were deleted for
+good do not count towards the limits.
+
+## Errors
 
 Errors have this shape:
 

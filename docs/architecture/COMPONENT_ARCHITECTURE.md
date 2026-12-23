@@ -4,15 +4,14 @@
 
 ```mermaid
 flowchart TD
-  web[apps/web] --> client[api-client] & ui & crypto & validation & types[shared-types]
+  web[apps/web] --> client[api-client] & ui & crypto & validation & types[shared-types] & gen[password-generator]
   ext[apps/browser-extension] --> ui & crypto
   api[apps/api] --> types & validation & crypto
   client --> validation & types
   validation --> types
-  gen[password-generator]
 ```
 
-Web will also use `password-generator` from Phase 4. The API uses `@vaultx/crypto/server` to check
+The API uses `@vaultx/crypto/server` to check
 authentication keys, for tokens and for the second factor. It has no key that opens a vault.
 
 ## API (`apps/api`)
@@ -25,11 +24,12 @@ authentication keys, for tokens and for the second factor. It has no key that op
 | `src/common`         | Logger, errors, `Origin` check                          |
 | `src/auth`           | Registration, sign-in, sessions, limits                 |
 | `src/account`        | Password, second factor, recovery key, devices, cleanup |
+| `src/vault`          | Encrypted records, trash, history, the production lock  |
 | `src/mail`           | Mails and their texts                                   |
 | `src/infrastructure` | PostgreSQL and Redis clients, rate limiter              |
 | `src/health`         | `GET /api/v1/health/live` and `/ready`                  |
 
-Each later module (`vault`, `sharing` and so on) gets its own folder with a controller,
+Each later module (`sharing` and so on) gets its own folder with a controller,
 service and tests. Modules are added when they are implemented; there are no empty stubs.
 
 ## Web (`apps/web`)
@@ -37,6 +37,9 @@ service and tests. Modules are added when they are implemented; there are no emp
 - `src/proxy.ts` sets the security headers and creates the CSP nonce for each request.
 - `src/lib/navigation.ts` is the single list of sections. The sidebar, the search dialog and the
   `/[section]` route all read it.
+- `src/lib/vault-store.ts` is the only place that encrypts and decrypts records. It holds the open vault in
+  memory, checks relations against the encrypted copy (D9), and is dropped on lock.
+- `src/components/vault` holds the lists, forms, folders and the generator.
 - `src/components` holds the shell. Components are server components unless they need state.
 - Vault data will exist only in client components and only in memory. The TanStack Query cache must
   not be persisted.

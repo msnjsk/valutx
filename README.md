@@ -2,8 +2,9 @@
 
 A self-hosted password manager, designed so that the server stores only data it cannot read.
 
-> **Early build (Phase 3). Do not store real passwords.** Accounts work, but nobody independent has
-> reviewed the encryption. Vault storage is not implemented, so no passwords can be saved.
+> **Early build (Phase 4). Do not store real passwords.** Nobody independent has reviewed the encryption.
+> The vault works in development, for test data. A production server refuses to store items until the
+> review is done.
 
 ## Start
 
@@ -24,8 +25,10 @@ Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
 - API: configuration, logging, error handling, rate limits, health checks, OpenAPI
 - Database schema with 23 models, a restricted application role, and tests of the constraints
 - Browser extension shell: popup and service worker, no permissions
-- Encryption package with test vectors, used for accounts
-- Password generation library (not connected to the interface yet)
+- Encryption package with test vectors, used for accounts and the vault
+- Vault, for test data: seven item types, folders, tags, favourites, search on the device, one-time codes,
+  password history, trash with a retention time
+- Generator for passwords and passphrases
 - Docker images and Compose files with nginx, optional TLS, backup and restore
 
 ## Documentation

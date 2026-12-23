@@ -1,8 +1,8 @@
 # Database schema
 
 Source: [`apps/api/prisma/schema.prisma`](../../apps/api/prisma/schema.prisma). CHECK constraints
-that Prisma cannot express are in the migration SQL. Phase 3 uses the account tables. The tables for
-items, folders, tags, files, shares and sync are still unused.
+that Prisma cannot express are in the migration SQL. The account tables and the tables for
+items, folders, tags and password history are in use. Those for files, shares and sync are not.
 
 ```mermaid
 erDiagram
@@ -55,24 +55,25 @@ Deleting a user deletes all their rows. Audit entries stay, without the user id.
 
 Everything not listed is ciphertext, a wrapped key, a hash or a random id.
 
-| Column                                                     | Why it is plaintext           | What it reveals                                      |
-| ---------------------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
-| `User.email`                                               | Sign-in and messages          | Who has an account                                   |
-| `User.status`, `role`, timestamps                          | Access control                | Account age, administrators                          |
-| `UserCredential.kdf*`                                      | Needed before sign-in         | Cost of guessing the password                        |
-| `UserSecuritySettings.*`                                   | The server enforces retention | Preferences                                          |
-| `UserDevice.name`, `type`, `browser`, `os`, `lastActiveAt` | Device list for the user      | Devices and activity                                 |
-| `UserSession` timestamps                                   | Expiry                        | Activity                                             |
-| `VaultItem.folderId`, `Folder.parentId`, `VaultItemTag`    | Folder rules and sync         | Shape of the folder tree and group sizes, not names  |
-| `VaultItem`, `Folder`, `Tag` timestamps and `revision`     | Sync, trash retention         | Number of items, times of changes                    |
-| Length of any ciphertext                                   | Unavoidable                   | Approximate size; see decision D6                    |
-| `Attachment.ciphertextSize`                                | Quotas                        | File size                                            |
-| `Share` limits and timestamps                              | Enforcement                   | That and when something was shared                   |
-| `ShareAccess.ipPrefix`                                     | Lets the owner spot misuse    | Approximate network of the reader                    |
-| `RecoveryConfiguration.contactUserId`, `method`            | Routing of requests           | Who trusts whom                                      |
-| `AuditLog.ipAddress`, `event`, `details`                   | Investigating incidents       | Location and behaviour. Deleted after 180 days       |
-| `EmailVerification.email`                                  | Sending the link              | Who started a registration. Deleted within two hours |
-| `Notification.type`, `details`                             | Display                       | Security events, never secrets                       |
+| Column                                                     | Why it is plaintext            | What it reveals                                         |
+| ---------------------------------------------------------- | ------------------------------ | ------------------------------------------------------- |
+| `User.email`                                               | Sign-in and messages           | Who has an account                                      |
+| `User.status`, `role`, timestamps                          | Access control                 | Account age, administrators                             |
+| `UserCredential.kdf*`                                      | Needed before sign-in          | Cost of guessing the password                           |
+| `UserSecuritySettings.*`                                   | The server enforces retention  | Preferences                                             |
+| `UserDevice.name`, `type`, `browser`, `os`, `lastActiveAt` | Device list for the user       | Devices and activity                                    |
+| `UserSession` timestamps                                   | Expiry                         | Activity                                                |
+| `VaultItem.folderId`, `Folder.parentId`, `VaultItemTag`    | Folder rules and sync          | Shape of the folder tree and group sizes, not names     |
+| `VaultItem`, `Folder`, `Tag` timestamps and `revision`     | Sync, trash retention          | Number of items, times of changes, what is in the trash |
+| `PasswordHistory.itemId`, `createdAt`                      | Limit on the number of entries | Which items have a password, and when it was changed    |
+| Length of any ciphertext                                   | Unavoidable                    | Approximate size; see decision D6                       |
+| `Attachment.ciphertextSize`                                | Quotas                         | File size                                               |
+| `Share` limits and timestamps                              | Enforcement                    | That and when something was shared                      |
+| `ShareAccess.ipPrefix`                                     | Lets the owner spot misuse     | Approximate network of the reader                       |
+| `RecoveryConfiguration.contactUserId`, `method`            | Routing of requests            | Who trusts whom                                         |
+| `AuditLog.ipAddress`, `event`, `details`                   | Investigating incidents        | Location and behaviour. Deleted after 180 days          |
+| `EmailVerification.email`                                  | Sending the link               | Who started a registration. Deleted within two hours    |
+| `Notification.type`, `details`                             | Display                        | Security events, never secrets                          |
 
 **Deliberately absent:** item category, title, website, username and favourite flag. The client
 filters after decryption.
@@ -83,4 +84,5 @@ protects sign-in and is not part of the zero-knowledge boundary.
 ## Known gaps
 
 - Passkeys need a table; see [PASSKEY_ARCHITECTURE.md](../security/PASSKEY_ARCHITECTURE.md).
-- PostgreSQL does not prevent cycles in the folder tree. The sync code must check for them.
+- PostgreSQL does not prevent cycles in the folder tree. `VaultService` checks for them, and for a depth of
+  more than 10, after each change of a folder.

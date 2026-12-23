@@ -2,7 +2,7 @@
 
 Status: **approved by the owner on 2026-12-23, not independently reviewed.** Sections 3, 4 and 6 are
 implemented in `packages/crypto`, and the web app and the API use them for accounts (section 13). The
-record content of section 5 follows in Phase 4. The words "must" and
+record content of section 5 is implemented in the web app, for test data only. The words "must" and
 "must not" are requirements. VaultX must not be called zero-knowledge until an independent review has
 confirmed the design and the implementation.
 
@@ -178,6 +178,9 @@ The plaintext is UTF-8 JSON with `schemaVersion`, the content, `modifiedAt`, and
 `folderId` and `tagIds` for an item, `parentId` for a folder, `itemId` for a history entry and for attachment metadata (D9). If
 the plaintext columns of the server differ, the client uses the encrypted values and tells the user.
 Moving an item therefore encrypts it again.
+
+The exact fields are in `packages/validation/src/item-content.ts`; the client refuses content that does
+not match, and any `schemaVersion` other than 1. A record has at most 250 KiB of plaintext.
 
 Not protected against the server: the trash date, deletion, and the times and revisions it stores.
 

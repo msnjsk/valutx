@@ -1,6 +1,6 @@
 # System architecture
 
-Status: Phase 3. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
+Status: Phase 4. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
 design that later phases implement, and may change after the security review.
 
 ## 1. Goals, in order
@@ -117,7 +117,7 @@ sequenceDiagram
 For an unknown email the server returns stable fake parameters, derived by HMAC from the email, so
 that the answer does not reveal which accounts exist.
 
-### 5.2 Save an item (Planned, Phase 4)
+### 5.2 Save an item (Built, closed in production)
 
 ```mermaid
 sequenceDiagram
@@ -125,16 +125,28 @@ sequenceDiagram
   participant S as API
   participant D as PostgreSQL
   Note over C: Create the UUID, encrypt with the item context<br/>as authenticated data
-  C->>S: PUT item (envelope, last known revision)
-  S->>D: BEGIN, lock the vault row
-  alt item is still at that revision
-    S->>D: vault.revision + 1, write the item
+  C->>S: POST changes (envelopes, last known revisions, key version)
+  S->>D: BEGIN, vault.revision + number of changes (locks the vault)
+  alt every record is still at its revision
+    S->>D: write each change with its own revision
     S-->>C: 200, new revision
-  else item changed meanwhile
-    S-->>C: 409, current envelope
-    Note over C: Resolve the conflict locally
+  else one record changed meanwhile
+    S->>D: ROLLBACK, nothing is changed
+    S-->>C: 409
+    Note over C: Read the new version, tell the user
   end
+  C->>S: GET changes since the last known revision
+  S-->>C: envelopes
 ```
+
+- One request holds up to 100 changes, for example "move the items out, then delete the folder". The
+  server applies all of them or none.
+- The client drops all decrypted data when the vault locks. It reads the vault again after unlocking and
+  when the page comes to the front.
+- **Until Gate C is met, a production server answers every change with `503 vault_closed`.** This follows
+  from `CRYPTO_PROTOCOL_STATUS` in `packages/crypto` and is not a setting.
+- Items in the trash are deleted for good after 7, 30, 90 or 365 days, as the user chose. The row stays
+  without its ciphertext, so that other devices learn of it.
 
 ### 5.3 Sync and conflicts (Planned, Phase 6)
 
