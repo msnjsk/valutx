@@ -47,14 +47,14 @@ export async function createRecoveryKey(
   randomBytes: RandomBytes = systemRandomBytes,
 ): Promise<RecoveryKeys & { text: string }> {
   const secret = randomBytes(SECRET_BYTES);
-  const encoded = toBase32(concat(secret, await checksum(secret)));
+  const combined = concat(secret, await checksum(secret));
   try {
     return {
-      text: (encoded.match(/.{4}/g) ?? []).join('-'),
+      text: (toBase32(combined).match(/.{4}/g) ?? []).join('-'),
       ...(await splitSecret(secret, 'recovery')),
     };
   } finally {
-    wipe(secret);
+    wipe(secret, combined);
   }
 }
 

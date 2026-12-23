@@ -1,0 +1,95 @@
+# Brief for the independent review
+
+For a cryptographer or security engineer who had no part in the design. The owner needs an answer to
+one question: **may the project build vault storage on this design?**
+
+## 1. The product in short
+
+VaultX is a self-hosted password manager for up to a few hundred users per server. Clients are a web
+app, a browser extension and later mobile apps. The server must not be able to read vault content, even
+if its operator is hostile. Vault storage does not exist yet, so **every part of the protocol can still
+be changed without a migration**.
+
+The design and the code were written by an AI assistant (Claude) and approved by the owner. No person
+with cryptographic training has checked them. The second implementation used for the test vectors has
+the same author, so it can show slips in the code but not errors in the design.
+
+## 2. Scope
+
+| In scope                          | Where                                                       | Lines |
+| --------------------------------- | ----------------------------------------------------------- | ----- |
+| Protocol                          | [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)    | 290   |
+| Password change, rotation, unlock | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md)                      | 100   |
+| Recovery key                      | [RECOVERY_MODEL.md](RECOVERY_MODEL.md), sections 1, 2 and 4 | 60    |
+| Threats and decisions             | [THREAT_MODEL.md](THREAT_MODEL.md)                          | 140   |
+| Code, without tests               | `packages/crypto/src`                                       | 730   |
+
+Not in scope, because it does not exist: sign-in on the server, storage and sync, sharing, emergency
+contacts, attachments, autofill. The review of the finished product is a separate step before release
+(Gate D in the [checklist](SECURITY_CHECKLIST.md)).
+
+Suggested order: specification sections 3 and 4, then `envelope.ts`, `keys.ts` and `password.ts`, then the
+threat model with the questions below.
+
+## 3. What the design claims
+
+Please try to break these. The adversary controls the server and knows all of its data, but not the
+client code (threat T2 is accepted for the web app) and not the master password.
+
+1. Without the master password or the recovery key, the content of a record cannot be read. The
+   attacker can only guess passwords offline, at the cost of one Argon2id computation (64 MiB, 3
+   passes) for each guess.
+2. The authentication key that the server receives does not help to open the vault, apart from being
+   another way to test guesses.
+3. A record that was changed, or moved to another id, purpose, vault or key version, does not open.
+4. An envelope opens under one key only, so it cannot be used to test many passwords at once.
+5. The server cannot lower the cost of the key derivation below the list in the client.
+6. Salts, nonces and derived keys do not repeat, except with negligible probability.
+
+## 4. Questions
+
+The first seven are explained in section 11 of the specification.
+
+1. Is the envelope sound? It is **adapted** from the committing suites of the AWS Encryption SDK. The
+   main change is the context in the HKDF info. This is the most important question.
+2. Is one lane acceptable at 64 MiB and 3 passes?
+3. Is the derived authentication key acceptable, or is OPAQUE needed?
+4. Is it acceptable that a server can hide records or return old ones?
+5. Is one vault key with a derived key per envelope better here than random item keys?
+6. Known weakness T27: after a rotation, a server can return the old wrapped vault key. If the password
+   stayed the same, the client accepts it. Is the proposal in D10 sufficient?
+7. Known weakness T28: the authentication key is not tied to a server. Should it be (D11)?
+8. Is anything missing in the threat model?
+
+## 5. Known limits
+
+- Rollback and hidden records are only partly detected (D5). Times, trash state and deletion are not
+  authenticated.
+- JavaScript cannot guarantee that secrets are erased. We did not check what remains in the memory of
+  libsodium; the worker is meant to be ended after use.
+- Not tested: Firefox, Safari, phones and old computers.
+- The audit of libsodium that we cite is from 2017 and does not cover its JavaScript build.
+- The comparison with the attacks in the USENIX paper (specification, section 9) is our own reading.
+
+## 6. Running the tests
+
+Needs Node.js 22.18 or later (24.7 or later for the vector generator) and pnpm 10. In the root of the
+archive:
+
+```sh
+pnpm install --frozen-lockfile --filter "@vaultx/crypto..."
+pnpm --filter @vaultx/crypto test
+```
+
+To write the vectors again with the second implementation, which does not import the package:
+
+```sh
+pnpm --filter @vaultx/crypto vectors
+```
+
+`test-vectors/vaultx-v1.json` must not change.
+
+## 7. Result
+
+Please return the form in [REVIEW_FINDINGS_TEMPLATE.md](REVIEW_FINDINGS_TEMPLATE.md), or your own format
+with the same content. Please also say what you did **not** look at.

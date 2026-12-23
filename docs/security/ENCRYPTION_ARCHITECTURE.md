@@ -269,6 +269,8 @@ of section 3.
 3. Is D1 acceptable without OPAQUE?
 4. Is D5 acceptable for a first release, given that a server can hide or roll back items?
 5. Is one vault key for all records, with derived keys per envelope, better here than random item keys?
+6. After a rotation a server can return the old wrapped key (T27). Is the proposal in D10 sufficient?
+7. Should the authentication key be tied to the server (T28, D11)?
 
 ## 12. Sources
 

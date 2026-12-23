@@ -37,6 +37,7 @@ Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
 | Encryption specification            | [ENCRYPTION_ARCHITECTURE.md](docs/security/ENCRYPTION_ARCHITECTURE.md)   |
 | Keys, password change, rotation     | [KEY_MANAGEMENT.md](docs/security/KEY_MANAGEMENT.md)                     |
 | Recovery                            | [RECOVERY_MODEL.md](docs/security/RECOVERY_MODEL.md)                     |
+| Brief for the independent review    | [REVIEW_BRIEF.md](docs/security/REVIEW_BRIEF.md)                         |
 | Security gates                      | [SECURITY_CHECKLIST.md](docs/security/SECURITY_CHECKLIST.md)             |
 | Tables and metadata privacy         | [DATABASE_SCHEMA.md](docs/database/DATABASE_SCHEMA.md)                   |
 | API                                 | [API_DOCUMENTATION.md](docs/api/API_DOCUMENTATION.md)                    |
