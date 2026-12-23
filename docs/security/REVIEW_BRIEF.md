@@ -72,7 +72,9 @@ The first eight are explained in section 11 of the specification.
 8. Is the server cryptography sound (specification, section 13)?
 9. May a passkey open the vault, or should it only replace the code (D12,
    [PASSKEY_ARCHITECTURE.md](PASSKEY_ARCHITECTURE.md))? This does not block vault storage.
-10. Is anything missing in the threat model?
+10. Is it acceptable that the optional leak check shows the server five digits of the SHA-1 of each password
+    (T31, D13)?
+11. Is anything missing in the threat model?
 
 ## 5. Known limits
 

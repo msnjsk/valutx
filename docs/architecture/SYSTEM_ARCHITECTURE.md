@@ -1,6 +1,6 @@
 # System architecture
 
-Status: Phase 4. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
+Status: Phase 5. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
 design that later phases implement, and may change after the security review.
 
 ## 1. Goals, in order
@@ -163,22 +163,43 @@ Rules when an offline change meets a newer server version:
 
 The result depends only on the server order, not on device clocks.
 
+### 5.4 Check against known leaks (Built, optional)
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as API
+  participant P as Pwned Passwords
+  Note over C: SHA-1 of each password.<br/>Keep 35 of 40 digits
+  C->>S: POST breaches/ranges, up to 10 beginnings of 5 digits
+  Note over S: Administrator and user must have turned it on.<br/>Nothing is logged, stored or cached
+  S->>P: GET range, padded, without anything about the user
+  P-->>S: all leaked fingerprints with that beginning
+  S-->>C: the same lists
+  Note over C: Compare here. The result stays in memory until the vault locks
+```
+
+All other checks of the security centre run in the browser without a request. The page asks the API and
+not the service itself, because the CSP allows connections to this origin only, and so that the service does
+not see the addresses of the users.
+
 ## 6. Decisions
 
-| #   | Decision                                                                   | Reason                                                                                   | Rejected                                        |
-| --- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| A1  | Item category, title, website and favourite flag are inside the ciphertext | The server has no use for them, and they reveal a lot                                    | Plaintext `type` column for server-side filters |
-| A2  | Search and filters run only on the client                                  | Same; a vault is small enough to index in memory                                         | Encrypted search, which leaks access patterns   |
-| A3  | Web and API share one origin                                               | Session cookies can be `SameSite=Strict`, no CORS                                        | Separate `api.` host                            |
-| A4  | Clients create the ids of vault records                                    | The id is authenticated together with the ciphertext, so it must exist before encryption | Database-generated ids                          |
-| A5  | Composite foreign keys `(id, vaultId)`                                     | The database itself rejects links between vaults                                         | Checks only in application code                 |
-| A6  | `NoAction` between folder and items                                        | A folder with items cannot be deleted by accident                                        | `SetNull`, `Cascade`                            |
-| A7  | Two database roles                                                         | An injection flaw cannot change the schema                                               | One owner role                                  |
-| A8  | Logs by allow-list                                                         | A new sensitive field cannot leak by default; redaction lists fail open                  | `pino` redaction paths                          |
-| A9  | Theme in a cookie, applied by the server                                   | No inline script, so the CSP needs no exception                                          | `next-themes`                                   |
-| A10 | Packages compile to `dist` as ES modules                                   | The API runs on plain Node without a bundler                                             | Consuming TypeScript sources                    |
-| A11 | TypeScript 6.0, Prisma 7.10                                                | `typescript-eslint` does not support 7 yet; Prisma 8 has no matching client release      | Latest major at any price                       |
-| A12 | nginx serves `/api`, Next.js serves the rest                               | API traffic does not pass through the Next.js server                                     | Next.js as API proxy in production              |
+| #   | Decision                                                                              | Reason                                                                                   | Rejected                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A1  | Item category, title, website and favourite flag are inside the ciphertext            | The server has no use for them, and they reveal a lot                                    | Plaintext `type` column for server-side filters                                                                                            |
+| A2  | Search and filters run only on the client                                             | Same; a vault is small enough to index in memory                                         | Encrypted search, which leaks access patterns                                                                                              |
+| A3  | Web and API share one origin                                                          | Session cookies can be `SameSite=Strict`, no CORS                                        | Separate `api.` host                                                                                                                       |
+| A4  | Clients create the ids of vault records                                               | The id is authenticated together with the ciphertext, so it must exist before encryption | Database-generated ids                                                                                                                     |
+| A5  | Composite foreign keys `(id, vaultId)`                                                | The database itself rejects links between vaults                                         | Checks only in application code                                                                                                            |
+| A6  | `NoAction` between folder and items                                                   | A folder with items cannot be deleted by accident                                        | `SetNull`, `Cascade`                                                                                                                       |
+| A7  | Two database roles                                                                    | An injection flaw cannot change the schema                                               | One owner role                                                                                                                             |
+| A8  | Logs by allow-list                                                                    | A new sensitive field cannot leak by default; redaction lists fail open                  | `pino` redaction paths                                                                                                                     |
+| A9  | Theme in a cookie, applied by the server                                              | No inline script, so the CSP needs no exception                                          | `next-themes`                                                                                                                              |
+| A10 | Packages compile to `dist` as ES modules                                              | The API runs on plain Node without a bundler                                             | Consuming TypeScript sources                                                                                                               |
+| A11 | TypeScript 6.0, Prisma 7.10                                                           | `typescript-eslint` does not support 7 yet; Prisma 8 has no matching client release      | Latest major at any price                                                                                                                  |
+| A12 | nginx serves `/api`, Next.js serves the rest                                          | API traffic does not pass through the Next.js server                                     | Next.js as API proxy in production                                                                                                         |
+| A13 | The leak check goes through the API and, in containers, a relay with one fixed target | The CSP and the closed networks stay as they are; the service does not see the users     | Requests from the browser: needs a looser CSP. A copy of the list on the server: more than 40 GB, and the server still sees the beginnings |
 
 ## 7. Cross-cutting concerns
 

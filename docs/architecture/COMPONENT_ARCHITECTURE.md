@@ -25,6 +25,7 @@ authentication keys, for tokens and for the second factor. It has no key that op
 | `src/auth`           | Registration, sign-in, sessions, limits                 |
 | `src/account`        | Password, second factor, recovery key, devices, cleanup |
 | `src/vault`          | Encrypted records, trash, history, the production lock  |
+| `src/breaches`       | Passes five digits on to Pwned Passwords                |
 | `src/mail`           | Mails and their texts                                   |
 | `src/infrastructure` | PostgreSQL and Redis clients, rate limiter              |
 | `src/health`         | `GET /api/v1/health/live` and `/ready`                  |
@@ -39,6 +40,8 @@ service and tests. Modules are added when they are implemented; there are no emp
   `/[section]` route all read it.
 - `src/lib/vault-store.ts` is the only place that encrypts and decrypts records. It holds the open vault in
   memory, checks relations against the encrypted copy (D9), and is dropped on lock.
+- `src/lib/health.ts` finds the problems and counts the score, `src/lib/breaches.ts` compares with known
+  leaks, and `src/lib/vault-health.tsx` keeps both results in memory while the vault is open.
 - `src/components/vault` holds the lists, forms, folders and the generator.
 - `src/components` holds the shell. Components are server components unless they need state.
 - Vault data will exist only in client components and only in memory. The TanStack Query cache must

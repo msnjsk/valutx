@@ -30,7 +30,8 @@ Choose one:
 | 7 Tie to the server (D11)    |        |
 | 8 Server cryptography        |        |
 | 9 Passkeys (D12)             |        |
-| 10 Missing threats           |        |
+| 10 Leak check (D13)          |        |
+| 11 Missing threats           |        |
 
 ## Findings
 

@@ -76,6 +76,7 @@ factor is on. Each change sends a mail and is listed under Settings, Sessions.
 | Registration                       | 3 in 1 h, address     | Limits unwanted mail to one person                                                                                              |
 | Confirmation link, end of recovery | 30 in 15 min, network | The tokens cannot be guessed; this limits load                                                                                  |
 | Recovery key                       | 10 in 1 h, network    | The key cannot be guessed; this limits load                                                                                     |
+| Check against known leaks          | 1000 in 1 h, account  | Enough for 10,000 passwords; the server is no open way to that service                                                          |
 | All requests                       | 120 in 1 min, network | `RATE_LIMIT_PER_MINUTE`                                                                                                         |
 
 A network is one IPv4 address or an IPv6 /64. Redis stores keyed hashes, not addresses. If Redis is down,

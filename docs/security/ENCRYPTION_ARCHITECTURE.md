@@ -182,6 +182,10 @@ Moving an item therefore encrypts it again.
 The exact fields are in `packages/validation/src/item-content.ts`; the client refuses content that does
 not match, and any `schemaVersion` other than 1. A record has at most 250 KiB of plaintext.
 
+An item with a password also has `passwordChangedAt`, which the client sets when that field changes. It is
+optional, because items from before Phase 5 do not have it. It was added without a new `schemaVersion`,
+since no real data exists.
+
 Not protected against the server: the trash date, deletion, and the times and revisions it stores.
 
 ## 6. Versions and migration
@@ -308,3 +312,10 @@ of section 3.
 
 All comparisons of secrets take constant time. For an unknown address the server does the same Argon2id
 work. `node:crypto` contains Argon2id since Node.js 24.7, so no further library is needed.
+
+## 14. Fingerprints for the leak check
+
+`breachFingerprint` is SHA-1 of the UTF-8 password, because the list Pwned Passwords is published in it. It
+protects nothing and must not be used for anything else. Of its 40 hexadecimal digits the first five (20 bits)
+may leave the device, after the user has agreed; the other 35 never do. This is the range search of that
+service, often called k-anonymity. What it reveals is described in the threat model, T31.

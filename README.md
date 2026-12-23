@@ -2,7 +2,7 @@
 
 A self-hosted password manager, designed so that the server stores only data it cannot read.
 
-> **Early build (Phase 4). Do not store real passwords.** Nobody independent has reviewed the encryption.
+> **Early build (Phase 5). Do not store real passwords.** Nobody independent has reviewed the encryption.
 > The vault works in development, for test data. A production server refuses to store items until the
 > review is done.
 
@@ -28,6 +28,8 @@ Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
 - Encryption package with test vectors, used for accounts and the vault
 - Vault, for test data: seven item types, folders, tags, favourites, search on the device, one-time codes,
   password history, trash with a retention time
+- Security centre: weak, reused, old and duplicate passwords, a score, recommendations, and an optional check
+  against known leaks that sends no password
 - Generator for passwords and passphrases
 - Docker images and Compose files with nginx, optional TLS, backup and restore
 

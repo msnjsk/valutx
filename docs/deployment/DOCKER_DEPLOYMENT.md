@@ -52,6 +52,13 @@ other address.
 
 After your own accounts exist, `REGISTRATION_ENABLED=false` stops new ones.
 
+## Check against known leaks
+
+Off by default. To offer it, set `BREACH_CHECK_ENABLED=true` in `.env` and add the profile `breach`, for example
+`COMPOSE_PROFILES=mail,breach`. Each user still has to turn it on. The API then reaches
+`api.pwnedpasswords.com` through `breach-relay`, a container that can reach no other address. What the check
+reveals is in the [threat model](../security/THREAT_MODEL.md), T31.
+
 ## Secrets to keep
 
 Keep a copy of `AUTH_SECRET` and `TOTP_ENCRYPTION_KEY` from `.env` outside the server, apart from the database

@@ -3,7 +3,7 @@
 Self-hosted password manager. Security and data integrity come before speed. Read
 `docs/architecture/SYSTEM_ARCHITECTURE.md` and `docs/security/THREAT_MODEL.md` before design changes.
 
-**Current state: Phases 1 to 4 done. The vault works in development, for test data only. A production
+**Current state: Phases 1 to 5 done. The vault works in development, for test data only. A production
 server refuses to store items (`apps/api/src/vault/storage.ts`) until Gate C is met; never loosen that.** Rules for accounts are in
 `docs/security/AUTHENTICATION.md`; change it together with the code. `packages/crypto` implements
 `docs/security/ENCRYPTION_ARCHITECTURE.md`; change the two together, and give any format change a new
@@ -33,6 +33,8 @@ running.
 
 - Decrypted records live only in `apps/web/src/lib/vault-store.ts` and in React state below it. What is
   inside a record is defined in `packages/validation/src/item-content.ts`, which the API must not use.
+- The security centre computes everything in the browser (`apps/web/src/lib/health.ts`). For the leak check
+  only five digits of a fingerprint may leave it, after consent (T31); never log, store or cache them.
 - Import `@vaultx/crypto/password` only in the key derivation worker; it loads WebAssembly. Import
   `@vaultx/crypto/server` only in the API. Needs Node.js 24.7 or later.
 - Every API route needs a session unless it is marked `@Public()`. Use `127.0.0.1`, not `localhost`.
