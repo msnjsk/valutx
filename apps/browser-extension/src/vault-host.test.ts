@@ -48,6 +48,7 @@ function server() {
       return { revision };
     },
     passwordHistory: async () => [],
+    allPasswordHistory: () => Promise.resolve({ entries: [], more: false }),
   };
 }
 

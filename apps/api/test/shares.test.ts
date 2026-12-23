@@ -73,6 +73,8 @@ describe('opening a link', () => {
     await look(guest, share);
     const replies = await Promise.all(Array.from({ length: 6 }, () => open(guest, share)));
     expect(replies.filter(({ status }) => status === 200)).toHaveLength(1);
+    const others = replies.filter(({ status }) => status !== 200);
+    expect(new Set(others.map(codeOf))).toEqual(new Set(['share_unavailable']));
     expect(codeOf(await look(guest, share))).toBe('share_unavailable');
     const [own] = await mine(owner);
     expect(own).toMatchObject({ status: 'used', oneTime: true });

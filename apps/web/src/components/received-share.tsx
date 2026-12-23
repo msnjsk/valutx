@@ -94,7 +94,7 @@ export function ReceivedShare() {
       title="Somebody shared something with you"
       intro={
         <>
-          It is decrypted on this device. The server cannot read it.
+          It was encrypted for this link and is decrypted on this device.
           {oneTime && ' You can open it only once.'}
           {expiresAt &&
             ` It can be opened until ${new Date(expiresAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}.`}
