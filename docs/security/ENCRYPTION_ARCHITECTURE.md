@@ -130,8 +130,9 @@ context = u8(length of purpose) || purpose in ASCII
 | `totp-secret`         | **Server** key, section 13 | User      | User          | Yes    |
 
 `keyVersion` is the version of the vault key that is used, or that is inside the envelope for the two
-wrapping purposes. `recovery-vault-key` is new. `private-key`, `attachment-chunk`, `share-payload` and
-`backup` are reserved: they must fail until their phase specifies them.
+wrapping purposes. The purposes `share-info`, `emergency-contact`, `private-key`, `share-payload` and `backup`, and the
+contexts for file contents and for HPKE (`attachment-chunk`, `backup-content`, `emergency-vault-key`), are specified in
+[SHARING_FILES_BACKUP.md](SHARING_FILES_BACKUP.md).
 
 ### Encrypt
 
@@ -239,16 +240,16 @@ the library can be removed without a migration.
 A 2026 study (Scarlata, Torrisi, Backendal, Paterson, USENIX Security) describes 25 attacks by a
 malicious server on Bitwarden, LastPass and Dashlane. We compared the design with their causes:
 
-| Cause in the study                                | Answer here                                                                                                                                                                         |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Encryption without integrity, old CBC formats     | One authenticated format, no fallback                                                                                                                                               |
-| Fields or items can be swapped                    | One envelope per record; separate key and associated data per context                                                                                                               |
-| Website field decrypted and sent to fetch an icon | Decrypted websites must never be sent to the server, icons included                                                                                                                 |
-| Server lowers the KDF cost                        | Fixed list of profiles in the client                                                                                                                                                |
-| Unprotected metadata                              | Relations are encrypted too (D9); times and deletion remain open                                                                                                                    |
-| Server supplies a vault or organisation key       | The client creates its vault key itself and accepts it only from an envelope it can open with a key derived from the password or the recovery key. Never from public-key encryption |
-| Public keys are replaced                          | No public-key feature in version 1; Phase 8 requires verified, pinned keys                                                                                                          |
-| Old state replayed, items hidden                  | Only partly answered (D5)                                                                                                                                                           |
+| Cause in the study                                | Answer here                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Encryption without integrity, old CBC formats     | One authenticated format, no fallback                                                                                                                                                                                                                                                                   |
+| Fields or items can be swapped                    | One envelope per record; separate key and associated data per context                                                                                                                                                                                                                                   |
+| Website field decrypted and sent to fetch an icon | Decrypted websites must never be sent to the server, icons included                                                                                                                                                                                                                                     |
+| Server lowers the KDF cost                        | Fixed list of profiles in the client                                                                                                                                                                                                                                                                    |
+| Unprotected metadata                              | Relations are encrypted too (D9); times and deletion remain open                                                                                                                                                                                                                                        |
+| Server supplies a vault or organisation key       | The client creates its vault key itself and accepts it only from an envelope it can open with a key derived from the password or the recovery key. The key of another vault, which an emergency contact gets through public-key encryption, is used for reading only: nothing is ever encrypted with it |
+| Public keys are replaced                          | Two people compare a code outside VaultX before a vault key is encrypted for somebody, and the device of the contact proves that the shown key is its own (T9)                                                                                                                                          |
+| Old state replayed, items hidden                  | Only partly answered (D5)                                                                                                                                                                                                                                                                               |
 
 ## 10. Test plan
 

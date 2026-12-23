@@ -6,16 +6,19 @@ built. Rotation (section 6) follows with the stored items. The formats are in
 
 ## 1. Keys
 
-| Key                 | Origin                      | Lives in                                 | Server sees                        | Ends                         |
-| ------------------- | --------------------------- | ---------------------------------------- | ---------------------------------- | ---------------------------- |
-| Master key          | Argon2id of the password    | KDF worker, during unlock                | Never                              | Overwritten after derivation |
-| Authentication key  | HKDF of the master key      | Client, during sign-in                   | Briefly, at sign-in; stores a hash | Password change              |
-| Wrapping key        | HKDF of the master key      | Client memory, not extractable           | Never                              | After unlock                 |
-| Vault key           | Random, 32 bytes            | Client memory, not extractable           | Only wrapped                       | Lock; replaced by rotation   |
-| Envelope key        | HKDF of the vault key       | Client memory, during one operation      | Never                              | After the operation          |
-| File key            | Random, 32 bytes            | Client memory, while a file is processed | Only wrapped                       | With the file                |
-| Recovery key        | Random, 20 bytes            | Paper or another place the user chooses  | Never                              | Replaced or removed          |
-| TOTP encryption key | Random, set by the operator | Server environment                       | Yes. **Not part of the vault**     | Cannot be rotated yet        |
+| Key                 | Origin                                        | Lives in                                         | Server sees                          | Ends                                |
+| ------------------- | --------------------------------------------- | ------------------------------------------------ | ------------------------------------ | ----------------------------------- |
+| Master key          | Argon2id of the password                      | KDF worker, during unlock                        | Never                                | Overwritten after derivation        |
+| Authentication key  | HKDF of the master key                        | Client, during sign-in                           | Briefly, at sign-in; stores a hash   | Password change                     |
+| Wrapping key        | HKDF of the master key                        | Client memory, not extractable                   | Never                                | After unlock                        |
+| Vault key           | Random, 32 bytes                              | Client memory, not extractable                   | Only wrapped                         | Lock; replaced by rotation          |
+| Envelope key        | HKDF of the vault key                         | Client memory, during one operation              | Never                                | After the operation                 |
+| File key            | Random, 32 bytes                              | Client memory, while a file is processed         | Only wrapped                         | With the file                       |
+| Recovery key        | Random, 20 bytes                              | Paper or another place the user chooses          | Never                                | Replaced or removed                 |
+| Share key           | Link secret, and the password if there is one | Client memory; the secret is in the link         | Never                                | When the share ends                 |
+| Backup key          | Argon2id of the backup password               | Client memory, during a backup or restore        | Never, and it never gets the file    | Overwritten after use               |
+| Contact key pair    | X25519, on the device of the contact          | Private key: client memory, during one operation | Public key; private key only wrapped | When the user stops being a contact |
+| TOTP encryption key | Random, set by the operator                   | Server environment                               | Yes. **Not part of the vault**       | Cannot be rotated yet               |
 
 Keys are never written to disk, `localStorage`, `IndexedDB`, a URL or a log. One exception, on devices where the user
 turned on offline use: the **wrapped** vault key is in IndexedDB, with the salt and the profile.
@@ -77,7 +80,8 @@ wrapped key later, and the unchanged password would open it (T27).
 1. Synchronise, then open every record. If one cannot be opened, stop and tell the user; do not drop
    it.
 2. Create a new vault key with `keyVersion + 1`. Encrypt every item, folder, tag and history entry
-   again. Wrap the file keys again; file contents are not encrypted again.
+   again, with the entries for shares and contacts and the own private key. Wrap the file keys again; file contents are not
+   encrypted again.
 3. Derive new keys from the new password and a new salt, as in section 5, and wrap the new vault key.
 4. Send everything in one request, with the new credentials. The server applies it in one transaction, and only if the vault
    revision has not changed. Otherwise the client starts again.

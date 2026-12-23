@@ -1,6 +1,6 @@
 # System architecture
 
-Status: Phase 7. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
+Status: Phase 8. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
 design that later phases implement, and may change after the security review.
 
 ## 1. Goals, in order

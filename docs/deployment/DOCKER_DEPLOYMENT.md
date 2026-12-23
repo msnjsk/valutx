@@ -55,6 +55,11 @@ After your own accounts exist, `REGISTRATION_ENABLED=false` stops new ones.
 The browser extension from this repository may sign in without a setting. For one with another id, set
 `EXTENSION_IDS`, separated by commas.
 
+## Files
+
+Attachments are in the volume `attachments`. `ATTACHMENT_MAX_MB` (50) limits one file and `ATTACHMENT_QUOTA_MB` (1024) each account.
+Plan the disk for all accounts together: VaultX does not check how much space is left.
+
 ## Check against known leaks
 
 Off by default. To offer it, set `BREACH_CHECK_ENABLED=true` in `.env` and add the profile `breach`, for example

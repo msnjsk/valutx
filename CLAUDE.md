@@ -3,7 +3,7 @@
 Self-hosted password manager. Security and data integrity come before speed. Read
 `docs/architecture/SYSTEM_ARCHITECTURE.md` and `docs/security/THREAT_MODEL.md` before design changes.
 
-**Current state: Phases 1 to 7 done. The vault works in development, for test data only. A production
+**Current state: Phases 1 to 8 done. The vault works in development, for test data only. A production
 server refuses to store items (`apps/api/src/vault/storage.ts`) until Gate C is met; never loosen that.** Rules for accounts are in
 `docs/security/AUTHENTICATION.md`; change it together with the code. `packages/crypto` implements
 `docs/security/ENCRYPTION_ARCHITECTURE.md`; change the two together, and give any format change a new
@@ -43,6 +43,10 @@ running.
   only five digits of a fingerprint may leave it, after consent (T31); never log, store or cache them.
 - Import `@vaultx/crypto/password` only in the key derivation worker; it loads WebAssembly. Import
   `@vaultx/crypto/server` only in the API. Needs Node.js 24.7 or later.
+- Sharing, files, backups and emergency contacts follow `docs/security/SHARING_FILES_BACKUP.md`; change it together with the code.
+  The secret of a shared link stays after `#` and must reach no request, log or storage. Nothing may ever be encrypted
+  with the key of a released vault. Show or use a file only after its last segment was checked.
+- Notifications and mails never name an item, and hold only a type (`packages/validation/src/notification.ts`).
 - `packages/vault-client` is shared by the web app and the extension. Keep what both need there, never copy it.
 - The rules of the extension are in `docs/security/AUTOFILL.md`; change it together with the code. Show nothing inside
   websites, answer them nothing, and add no permission without a decision. Its vault lives in `offscreen.html`.

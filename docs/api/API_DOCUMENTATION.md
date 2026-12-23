@@ -63,6 +63,53 @@ client has seen.
 A request may have 1.5 MB, one envelope about 250 KiB of content. Records that were deleted for
 good do not count towards the limits.
 
+## Files
+
+Contract: `packages/validation/src/attachment.ts`. A file is announced, sent in segments of 1 MiB in order, and
+completed. It appears in the list only then.
+
+| Method   | Path                                     | Purpose                                            |
+| -------- | ---------------------------------------- | -------------------------------------------------- |
+| GET      | `/vault/attachments`                     | Encrypted descriptions, used space and limits      |
+| POST     | `/vault/attachments`                     | Announce a file and reserve its space              |
+| PUT, GET | `/vault/attachments/:id/segments/:index` | Send or read a segment, `application/octet-stream` |
+| POST     | `/vault/attachments/:id/complete`        | Finish. Later changes are refused                  |
+| DELETE   | `/vault/attachments/:id`                 | Delete                                             |
+
+`GET /vault/history?after=ID` gives the earlier passwords of all items, for a backup.
+
+`413 file_too_large` and `409 storage_full` name the two limits.
+
+## Shared links
+
+Contract: `packages/validation/src/share.ts`.
+
+| Method    | Path               | Purpose                                                                                |
+| --------- | ------------------ | -------------------------------------------------------------------------------------- |
+| GET, POST | `/shares`          | Own links with their last accesses; create one                                         |
+| DELETE    | `/shares/:id`      | Revoke. The content is deleted                                                         |
+| POST      | `/shares/:id/look` | Public, with the access token. Whether a password is needed; does not count as opening |
+| POST      | `/shares/:id/open` | Public. The encrypted content                                                          |
+
+`share_unavailable` is the one answer for unknown, wrong, expired, revoked and used links.
+
+## Emergency access
+
+Contract: `packages/validation/src/emergency.ts`.
+
+| Method       | Path                                                        | Purpose                                           |
+| ------------ | ----------------------------------------------------------- | ------------------------------------------------- |
+| GET          | `/emergency`                                                | Own key, contacts, and people who named this user |
+| PUT, POST    | `/emergency/key`, `/emergency/key/remove`                   | Agree to be a contact, or stop                    |
+| POST         | `/emergency/contacts/find`, `/emergency/contacts`           | Find somebody who agreed; name them               |
+| POST, DELETE | `/emergency/contacts/:id/answer`, `/emergency/contacts/:id` | Allow, refuse or end access; remove               |
+| POST         | `/emergency/owners/:id/request`, `/cancel`                  | Ask for access, or take it back                   |
+| POST, GET    | `/emergency/owners/:id/open`, `/changes`, `/attachments`    | Read the vault after access was given             |
+
+## Notifications
+
+`GET /account/notifications` gives the last ones as types without details, `POST /account/notifications/read` marks all as read.
+
 ## Known leaks
 
 | Method | Path               | Purpose                                                                                  |

@@ -1,7 +1,7 @@
 # Sharing, files, backups and emergency access
 
 Status: **approved by the owner on 2026-12-23 (D15 to D18) and built in Phase 8. Not independently reviewed**, so it is
-part of Gate C. Section 1 differs from the approved proposal in one point, which is marked there. Envelope, context and
+part of Gate C. Sections 1 and 4 differ from the approved proposal in one point each, which is marked there. Envelope, context and
 notation are those of [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md). `HKDF(key, info)` is HKDF-SHA-512
 with an empty salt and 32 bytes of output.
 
@@ -59,6 +59,10 @@ The client shows or saves a file only after the last segment was checked.
 - That key wraps a random 32-byte file key in an envelope (purpose `backup`, scope and record id = backup id).
 - The content (items, folders, tags, history, files) uses the format of section 2 with this file key and the
   context `backup-content`, backup id twice, version 1.
+- The file begins with `VAULTXBK`, format version (1), number of the profile (1 `standard`, 2 `strong`), salt (16 bytes),
+  backup id (16) and the wrapped file key (126). The encrypted content follows.
+- Creating one needs the master password again, so that somebody at an open vault cannot take everything in one step.
+- Restoring reads and checks the whole file first, and only then changes the vault.
 - Salt, profile and backup id are readable at the beginning of the file. A changed one makes it unreadable, not less safe:
   the client accepts only its own list of profiles.
 - The content begins with the length of the list (4 bytes, big endian) and the list as JSON. The files follow in the order
@@ -75,7 +79,11 @@ There is no export in plain text.
    key in an envelope under its own vault key (purpose `private-key`).
 2. The owner enters the address of the contact. Both see the fingerprint of the contact's public key and
    compare it by telephone or in person. The owner confirms this. The verified key is stored in the owner's
-   encrypted vault (purpose `emergency-contact`, record id = the entry); another key from the server is refused later (T9).
+   encrypted vault (purpose `emergency-contact`, record id = the entry). A contact cannot replace the key: it has to be
+   removed, and everybody who named this contact has to compare again (T9).
+   **Added after the approval:** the contact's device shows its code only after it has encrypted a random value for the
+   public key that the server sent and opened it with its own private key. Otherwise a server could show both people the
+   same false key, and their codes would agree.
 3. The owner's client encrypts the vault key for this public key with **HPKE (RFC 9180)**, base mode, DHKEM(X25519,
    HKDF-SHA-256), HKDF-SHA-512, AES-256-GCM. `info` is the context `emergency-vault-key`, user id, vault id, key version. The result
    is one format byte (1), the 32 bytes of the encapsulated key and 48 bytes of ciphertext. This needs the master password again.
@@ -101,7 +109,13 @@ HPKE comes from the package [`hpke`](https://github.com/panva/hpke): no dependen
 tested with the vectors of the standard. **We found no independent audit of it, nor of the alternatives in JavaScript.**
 Our tests check it with the vectors of RFC 9180, and the version is pinned.
 
-## 5. Decisions
+## 5. CSV files
+
+CSV files of other password managers are read on the device. Nothing of them is stored or sent, and errors name lines, not
+contents. The preview shows names and usernames, never passwords. Afterwards the user is told to delete the file, which
+a web page cannot do. A file that is not UTF-8 is refused, because a wrong encoding would change passwords.
+
+## 6. Decisions
 
 | Id  | Question                                         | Decision                                         | Rejected                                                                                                        |
 | --- | ------------------------------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
@@ -110,7 +124,7 @@ Our tests check it with the vectors of RFC 9180, and the version is pinned.
 | D17 | How does a contact get the vault key?            | HPKE to a key that both people compared          | Without comparing: the server could put in its own key. Splitting the key into shares: more to explain and lose |
 | D18 | What protects a backup file?                     | A password of its own                            | The vault key: unreadable if the account is lost                                                                |
 
-## 6. Sources
+## 7. Sources
 
 - [Tink, AES-GCM-HKDF Streaming](https://developers.google.com/tink/streaming-aead/aes_gcm_hkdf_streaming),
   [Hoang and Shen 2020](https://eprint.iacr.org/2020/1019)

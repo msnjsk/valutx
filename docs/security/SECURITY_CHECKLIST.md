@@ -48,6 +48,18 @@ A box is ticked only when a named test or a dated review proves it. An intention
 - [ ] Tried on well-known websites
 - [ ] **Independent review of the matching rules** (phase plan)
 
+## Phase 8: sharing, files, backup, emergency access
+
+- [x] The format for files opens what the original Google Tink wrote, and the other way round: checked with real Tink for Go,
+      2026-12-23. HPKE: vectors of RFC 9180. Both in `packages/crypto/src`
+- [x] Rules of the server and the web app: `apps/api/test/{files,shares,emergency}.test.ts`, `apps/web/src/lib/*.test.ts`.
+      The tests fail when one of 28 rules is broken on purpose
+- [x] The whole journey with two accounts and a guest in real Chrome and Edge, on a production build: 2026-12-23
+- [ ] The CSV files of the other password managers: tested with files that we wrote from their documentation, not with real exports
+- [ ] Firefox, Safari and phones
+- [ ] Key pairs in browsers without X25519: an error is shown, and only the emergency contact is missing
+- [ ] **Independent review of [SHARING_FILES_BACKUP.md](SHARING_FILES_BACKUP.md)** (part of Gate C)
+
 ## Gate C: before vault data is stored
 
 **Not met: the independent review is missing.** The vault was built in Phase 4 for test data. Until this gate

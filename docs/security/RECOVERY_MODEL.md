@@ -1,7 +1,7 @@
 # Recovery model
 
 Status: **approved by the owner on 2026-12-23, not independently reviewed.** The recovery key
-is built (Settings, Recovery, and `/recover`). The emergency contact is not.
+(Settings, Recovery, and `/recover`) and the emergency contact are built.
 
 ## 1. Principle
 
@@ -9,13 +9,15 @@ The server cannot open a vault, so it cannot reset a master password. Without th
 without a recovery method that was set up before, the data is lost. The interface must say this at
 registration, and must not have a "reset password" button that suggests something else.
 
-| Situation                                     | Result                                                      |
-| --------------------------------------------- | ----------------------------------------------------------- |
-| Password forgotten, recovery key available    | Vault opened; a new password is set                         |
-| Password forgotten, unlocked device available | Export from that device. It cannot set a new password       |
-| Password forgotten, nothing else              | **Data lost.** The account can be deleted and created again |
-| Second factor lost, password known            | Second-factor recovery code. It does not open a vault       |
-| Administrator resets an account               | Access to the account at most, never to the vault           |
+| Situation                                                  | Result                                                      |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| Password forgotten, recovery key available                 | Vault opened; a new password is set                         |
+| Password forgotten, unlocked device available              | Read and copy item by item. A backup needs the password     |
+| Password forgotten, backup file and its password available | New account, and restore the backup there                   |
+| Password forgotten, emergency contact named                | The contact can read the vault, not set a new password      |
+| Password forgotten, nothing else                           | **Data lost.** The account can be deleted and created again |
+| Second factor lost, password known                         | Second-factor recovery code. It does not open a vault       |
+| Administrator resets an account                            | Access to the account at most, never to the vault           |
 
 Second-factor recovery codes (`RecoveryCode`) and the vault recovery key are different things. The
 interface must use different names for them.
@@ -53,16 +55,21 @@ After use, the user is asked to create a new recovery key.
 **Risk:** whoever has the recovery key and passes the second factor owns the vault. With a stolen
 database, the recovery key alone is enough. Users must keep it away from the computer.
 
-## 3. Emergency contact (Phase 8, not specified yet)
+## 3. Emergency contact
 
-Requirements that the later design has to meet:
+Specified in [SHARING_FILES_BACKUP.md](SHARING_FILES_BACKUP.md), section 4. In short:
 
-- A published scheme for encryption to a public key, such as HPKE (RFC 9180).
-- The user compares the fingerprint of the contact's key outside VaultX before the first use. The
-  verified key is then stored **inside the encrypted vault**. If the server later offers another key,
-  the client refuses it.
-- The waiting period is enforced by the server only. A dishonest server and the contact together can
-  skip it (T10), and the setup screen must say so.
+- The contact is another user of this server who has agreed to be one. Both compare a code by telephone or in person
+  before the first use.
+- After a request, the owner can allow or refuse. Without an answer, access is given after 1 to 30 days.
+- The contact can **read** the vault. It is not a way to set a new master password. An owner who has forgotten the password
+  can have the contact read out what is needed, and start again with a new account.
+- The waiting period is kept by the server only. A dishonest server and the contact together can skip it (T10). The
+  setup screen says so.
+- After access was given, the contact knows the vault key. Ending the access stops new data only.
+
+An encrypted backup file (section 3 of the same document) is the third way out: it opens with its own password,
+without the account and without this server.
 
 ## 4. Threats
 

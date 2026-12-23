@@ -22,6 +22,8 @@ pnpm dev       # web on http://127.0.0.1:3100, API on :4100, extension build in 
 **Mails:** without `SMTP_HOST` they are written to `.dev-mail`. Open the newest file for the
 confirmation link.
 
+**Attachments:** they are in `.dev-files`, encrypted.
+
 **After an update:** run `pnpm setup:dev` again. It adds new settings to `.env` and applies migrations.
 
 **Offline use:** `pnpm dev` has no service worker. An open tab goes on without the server, but a reload needs it. To

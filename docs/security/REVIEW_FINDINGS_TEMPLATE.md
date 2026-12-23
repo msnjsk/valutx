@@ -34,7 +34,10 @@ Choose one:
 | 11 Offline copy (D14)        |        |
 | 12 Key in the extension (D8) |        |
 | 13 Matching and autofill     |        |
-| 14 Missing threats           |        |
+| 14 Sharing (D15)             |        |
+| 15 Files, backups (D16, D18) |        |
+| 16 Emergency contact (D17)   |        |
+| 17 Missing threats           |        |
 
 ## Findings
 

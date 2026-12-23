@@ -68,24 +68,29 @@ and the use of the recovery key withdraw this trust.
 ## 5. Changes that need the password again
 
 An open session is not enough to change the password, turn the second factor on or off, create recovery
-codes, or create or remove the recovery key. They need the authentication key, and a code if the second
+codes, create or remove the recovery key, become an emergency contact or stop, name a contact, or give a contact access at
+once. Refusing access needs only a session, because it has to be quick and does no harm. The others need the authentication key, and a code if the second
 factor is on. Each change sends a mail and is listed under Settings, Sessions.
 
 ## 6. Limits
 
-| Attempt                            | Limit                 | Reason                                                                                                                          |
-| ---------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Salt and profile                   | 60 in 15 min, network | Twice the sign-in limit, because each sign-in asks once                                                                         |
-| Sign-in                            | 30 in 15 min, network | An office shares one address                                                                                                    |
-| Sign-in                            | 10 in 15 min, account | Under 1000 guesses a day. Known devices count separately, so a stranger cannot lock the owner out. A success resets the counter |
-| Code                               | 5 in 15 min, account  | 3 of 10^6 codes are valid at a time: about 0.15 % a day, and only for somebody who has the password                             |
-| Password check in a session        | 10 in 15 min, account | Stops guessing with a stolen session                                                                                            |
-| Registration                       | 10 in 1 h, network    | Limits unwanted mail                                                                                                            |
-| Registration                       | 3 in 1 h, address     | Limits unwanted mail to one person                                                                                              |
-| Confirmation link, end of recovery | 30 in 15 min, network | The tokens cannot be guessed; this limits load                                                                                  |
-| Recovery key                       | 10 in 1 h, network    | The key cannot be guessed; this limits load                                                                                     |
-| Check against known leaks          | 1000 in 1 h, account  | Enough for 10,000 passwords; the server is no open way to that service                                                          |
-| All requests                       | 120 in 1 min, network | `RATE_LIMIT_PER_MINUTE`                                                                                                         |
+| Attempt                             | Limit                 | Reason                                                                                                                          |
+| ----------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Salt and profile                    | 60 in 15 min, network | Twice the sign-in limit, because each sign-in asks once                                                                         |
+| Sign-in                             | 30 in 15 min, network | An office shares one address                                                                                                    |
+| Sign-in                             | 10 in 15 min, account | Under 1000 guesses a day. Known devices count separately, so a stranger cannot lock the owner out. A success resets the counter |
+| Code                                | 5 in 15 min, account  | 3 of 10^6 codes are valid at a time: about 0.15 % a day, and only for somebody who has the password                             |
+| Password check in a session         | 10 in 15 min, account | Stops guessing with a stolen session                                                                                            |
+| Registration                        | 10 in 1 h, network    | Limits unwanted mail                                                                                                            |
+| Registration                        | 3 in 1 h, address     | Limits unwanted mail to one person                                                                                              |
+| Confirmation link, end of recovery  | 30 in 15 min, network | The tokens cannot be guessed; this limits load                                                                                  |
+| Recovery key                        | 10 in 1 h, network    | The key cannot be guessed; this limits load                                                                                     |
+| Check against known leaks           | 1000 in 1 h, account  | Enough for 10,000 passwords; the server is no open way to that service                                                          |
+| Looking at and opening shared links | 60 in 15 min, network | The secret cannot be guessed; this limits load                                                                                  |
+| Password of a shared link           | 10 in 1 h, link       | Counts only for somebody with the link. A success resets it                                                                     |
+| Finding an emergency contact        | 20 in 1 h, account    | Shows only who agreed to be a contact                                                                                           |
+| Asking for emergency access         | 3 in 24 h, contact    | Limits unwanted mail                                                                                                            |
+| All requests                        | 120 in 1 min, network | `RATE_LIMIT_PER_MINUTE`                                                                                                         |
 
 A network is one IPv4 address or an IPv6 /64. Redis stores keyed hashes, not addresses. If Redis is down,
 the general limit is not applied, but **sign-in and the other limits in this table refuse** (503).
@@ -96,7 +101,8 @@ strength rule and the second factor help against that.
 ## 7. What the server stores
 
 Activity (event, time, IP address, device) is kept for 180 days, ended sessions for 30 days. An hourly job
-in the API deletes older rows. Mails contain no password, key or code, except the confirmation link.
+in the API deletes older rows. It also gives emergency access that is due, empties shares that have expired, and deletes uploads that were not finished
+in 24 hours, ended shares after 30 days and notifications after 90 days. A notification holds only its type. Mails contain no password, key or code, except the confirmation link.
 
 ## 8. Known limits
 

@@ -26,12 +26,15 @@ authentication keys, for tokens and for the second factor. It has no key that op
 | `src/auth`           | Registration, sign-in, sessions, limits                            |
 | `src/account`        | Password, second factor, recovery key, devices, cleanup            |
 | `src/vault`          | Encrypted records, sync state, trash, history, the production lock |
+| `src/files`          | Encrypted files on the disk, their limits                          |
+| `src/shares`         | Shared links                                                       |
+| `src/emergency`      | Emergency contacts, requests and the waiting time                  |
 | `src/breaches`       | Passes five digits on to Pwned Passwords                           |
 | `src/mail`           | Mails and their texts                                              |
 | `src/infrastructure` | PostgreSQL and Redis clients, rate limiter                         |
 | `src/health`         | `GET /api/v1/health/live` and `/ready`                             |
 
-Each later module (`sharing` and so on) gets its own folder with a controller,
+Each module gets its own folder with a controller,
 service and tests. Modules are added when they are implemented; there are no empty stubs.
 
 ## Web (`apps/web`)
@@ -50,6 +53,8 @@ service and tests. Modules are added when they are implemented; there are no emp
   copy and only in production builds.
 - `src/lib/health.ts` finds the problems and counts the score, `src/lib/breaches.ts` compares with known
   leaks, and `src/lib/vault-health.tsx` keeps both results in memory while the vault is open.
+- `src/lib/files.ts`, `backup.ts`, `shares.ts` and `emergency.ts` connect the formats of `packages/crypto` with the API.
+  `import-csv.ts` reads CSV files. `/s` shows a shared link and is outside the vault, for people without an account.
 - `src/components/vault` holds the lists, forms, folders and the generator.
 - `src/components` holds the shell. Components are server components unless they need state.
 - Decrypted vault data exists only in client components and only in memory. The TanStack Query cache must
