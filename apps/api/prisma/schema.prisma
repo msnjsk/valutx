@@ -31,7 +31,8 @@ enum UserRole {
 }
 
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
+  /// Created by the client: it is part of the context of the wrapped vault key.
+  id              String     @id @db.Uuid
   /// Normalised to lower case; enforced by a CHECK constraint.
   email           String     @unique @db.VarChar(254)
   emailVerifiedAt DateTime?  @db.Timestamptz(3)
@@ -47,7 +48,7 @@ model User {
   recoveryCodes    RecoveryCode[]
   devices          UserDevice[]
   sessions         UserSession[]
-  vaults           Vault[]
+  vault            Vault?
   shares           Share[]
   notifications    Notification[]
   auditLogs        AuditLog[]
@@ -75,6 +76,18 @@ model UserCredential {
   updatedAt           DateTime @updatedAt @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// An email address that asked to register. The account is created only when the link from the
+/// message is used, so an unconfirmed address never blocks its owner.
+model EmailVerification {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique @db.VarChar(254)
+  tokenHash Bytes    @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
 }
 
 model UserSecuritySettings {
@@ -107,13 +120,13 @@ model TwoFactorConfiguration {
 model RecoveryCode {
   id        String    @id @default(uuid()) @db.Uuid
   userId    String    @db.Uuid
-  codeHash  String
+  codeHash  String    @db.VarChar(64)
   usedAt    DateTime? @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@unique([userId, codeHash])
 }
 
 // ------------------------------------------------------- Devices and sessions
@@ -131,6 +144,10 @@ model UserDevice {
   type         DeviceType
   browser      String?    @db.VarChar(60)
   os           String?    @db.VarChar(60)
+  /// Hash of the long-lived device cookie. Recognises the device at the next sign-in; it does not
+  /// sign in by itself.
+  tokenHash    Bytes      @unique
+  /// Until then this device may sign in without a second-factor code.
   trustedUntil DateTime?  @db.Timestamptz(3)
   lastActiveAt DateTime   @default(now()) @db.Timestamptz(3)
   createdAt    DateTime   @default(now()) @db.Timestamptz(3)
@@ -169,7 +186,8 @@ model UserSession {
 
 model Vault {
   id              String   @id @db.Uuid
-  ownerId         String   @db.Uuid
+  /// One vault per account.
+  ownerId         String   @unique @db.Uuid
   /// Random vault key, wrapped with a key derived from the master password.
   wrappedVaultKey Bytes
   keyVersion      Int      @default(1)
@@ -184,8 +202,6 @@ model Vault {
   tags        Tag[]
   attachments Attachment[]
   syncStates  SyncState[]
-
-  @@index([ownerId])
 }
 
 /// The item category, title, website, username and favourite flag are all inside `ciphertext`.
@@ -378,6 +394,8 @@ model RecoveryConfiguration {
   userId            String         @db.Uuid
   method            RecoveryMethod
   contactUserId     String?        @db.Uuid
+  /// SHA-256 of the authentication key that comes from the recovery key (160 random bits).
+  verifier          Bytes?
   /// Vault key wrapped with the recovery key, or with the public key of the contact.
   wrappedVaultKey   Bytes
   keyVersion        Int

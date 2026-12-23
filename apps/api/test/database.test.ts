@@ -15,7 +15,7 @@ const createdUsers: string[] = [];
 const blob = () => randomBytes(48);
 
 async function createVault() {
-  const user = await db.user.create({ data: { email: `${randomUUID()}@test.invalid` } });
+  const user = await db.user.create({ data: { id: randomUUID(), email: `${randomUUID()}@test.invalid` } });
   createdUsers.push(user.id);
   return db.vault.create({
     data: { id: randomUUID(), ownerId: user.id, wrappedVaultKey: blob() },
@@ -92,7 +92,7 @@ describe('deletion', () => {
 
 describe('check constraints', () => {
   it('rejects an email that is not normalised', async () => {
-    await expect(db.user.create({ data: { email: 'Ada@Test.invalid' } })).rejects.toThrow();
+    await expect(db.user.create({ data: { id: randomUUID(), email: 'Ada@Test.invalid' } })).rejects.toThrow();
   });
 
   it('allows an item without ciphertext only as a tombstone', async () => {
@@ -126,4 +126,37 @@ it('gives the application role no schema rights', async () => {
     /permission denied/,
   );
   await expect(db.$executeRawUnsafe('DROP TABLE "User" CASCADE')).rejects.toThrow(/must be owner/);
+});
+
+describe('accounts', () => {
+  const credential = (memory: number, saltBytes = 16) => ({
+    userId: vault.ownerId,
+    authVerifier: 'x',
+    kdfSalt: randomBytes(saltBytes),
+    kdfMemoryKiB: memory,
+    kdfIterations: 3,
+    kdfParallelism: 1,
+  });
+
+  it('stores only the accepted key derivation profiles', async () => {
+    await expect(db.userCredential.create({ data: credential(19_456) })).rejects.toThrow();
+    await expect(db.userCredential.create({ data: credential(65_536, 32) })).rejects.toThrow();
+    await db.userCredential.create({ data: credential(65_536) });
+  });
+
+  it('keeps one vault and one active recovery key for each account', async () => {
+    const second = { id: randomUUID(), ownerId: vault.ownerId, wrappedVaultKey: blob() };
+    await expect(db.vault.create({ data: second })).rejects.toMatchObject({ code: 'P2002' });
+    const recovery = {
+      userId: vault.ownerId,
+      method: 'RECOVERY_KEY' as const,
+      wrappedVaultKey: blob(),
+      keyVersion: 1,
+      verifier: randomBytes(32),
+    };
+    const unverifiable = { ...recovery, verifier: null };
+    await expect(db.recoveryConfiguration.create({ data: unverifiable })).rejects.toThrow();
+    await db.recoveryConfiguration.create({ data: recovery });
+    await expect(db.recoveryConfiguration.create({ data: recovery })).rejects.toThrow();
+  });
 });
