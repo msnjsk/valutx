@@ -6,6 +6,7 @@ import {
   IdCard,
   KeyRound,
   LayoutList,
+  Link2,
   type LucideIcon,
   ScrollText,
   Settings,
@@ -148,6 +149,15 @@ const tools: NavItem[] = [
       text: '',
     },
   },
+  {
+    href: '/shares',
+    label: 'Shared links',
+    icon: Link2,
+    empty: {
+      title: 'No shared links',
+      text: 'Open an item and choose Share to send a copy of it to somebody.',
+    },
+  },
   { href: '/settings', label: 'Settings', icon: Settings, empty: { title: '', text: '' } },
 ];
 
@@ -190,16 +200,20 @@ export const SETTINGS_SECTIONS = [
   {
     slug: 'notifications',
     label: 'Notifications',
-    text: 'Choose which security events notify you.',
+    text: 'What VaultX tells you about, here and by mail.',
   },
   { slug: 'sync', label: 'Sync', text: 'Last successful sync, pending changes and conflicts.' },
   {
     slug: 'recovery',
     label: 'Recovery',
-    text: 'Without a recovery key, a forgotten master password means a lost vault.',
+    text: 'Without a recovery key or an emergency contact, a forgotten master password means a lost vault.',
   },
   { slug: 'export', label: 'Data export', text: 'Create an encrypted backup of your vault.' },
-  { slug: 'import', label: 'Data import', text: 'Import CSV files from another password manager.' },
+  {
+    slug: 'import',
+    label: 'Data import',
+    text: 'Restore a backup, or take over the CSV file of another password manager.',
+  },
 ] as const;
 
 export type VaultPageInfo = { title: string } & (

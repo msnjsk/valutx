@@ -3,7 +3,7 @@
  * has a newer version (SYSTEM_ARCHITECTURE.md, section 5.3). The result depends only on the order at
  * the server, never on a clock. Pure functions: no storage, no keys, no decrypted data.
  */
-import type { VaultChange, VaultRecord } from '@vaultx/validation';
+import { MAX_OLDER_HISTORY, type VaultChange, type VaultRecord } from '@vaultx/validation';
 
 /** A copy without these properties. */
 export function without<T extends object, K extends keyof T>(value: T, ...keys: K[]): Omit<T, K> {
@@ -32,7 +32,7 @@ export interface Pending {
   /** For new records, until the server names its own time. */
   createdAt: string;
   put?: Put;
-  /** Replaced passwords, oldest first. Each request can carry one. */
+  /** Replaced passwords, oldest first. */
   history: OldPassword[];
   trashed?: boolean;
   purge?: true;
@@ -129,7 +129,8 @@ export function meet(entry: Pending, record: VaultRecord | undefined): Meeting {
   };
   const own = accepted === 'put' ? sent.at(-1) : sent.find((version) => version.mark === mark);
   if (own) {
-    next.history = entry.history.filter(({ id }) => id !== own.history);
+    // They are sent in order, so everything before the last one that was sent is there too.
+    next.history = entry.history.slice(entry.history.findIndex(({ id }) => id === own.history) + 1);
     if (put && markOf(put.ciphertext) === own.mark) delete next.put;
     return left(next, record);
   }
@@ -173,7 +174,8 @@ export function nextChange(entry: Pending, record: VaultRecord | undefined): Vau
   }
   if (put && kind === 'tag') return { op: 'put-tag', ...target, ciphertext: put.ciphertext };
 
-  const [history] = entry.history;
+  const old = entry.history.slice(0, MAX_OLDER_HISTORY + 1);
+  const history = old.pop();
   // An old password that is left over goes along with the content that the server has.
   const content = put ?? (history && record?.kind === 'item' ? record : undefined);
   if (content?.ciphertext) {
@@ -185,6 +187,7 @@ export function nextChange(entry: Pending, record: VaultRecord | undefined): Vau
       folderId,
       tagIds,
       ...(history ? { history } : {}),
+      ...(old.length > 0 ? { olderHistory: old } : {}),
     };
   }
   if (trashed === undefined || trashed === isTrashed(record)) return null;

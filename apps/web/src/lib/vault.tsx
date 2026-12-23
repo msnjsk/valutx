@@ -198,6 +198,12 @@ export function useVault(): Vault {
   return vault;
 }
 
+export function useVaultKey(): VaultKey {
+  const { state } = useVault();
+  if (state.status !== 'unlocked') throw new Error('The vault is locked');
+  return state.vaultKey;
+}
+
 /** For pages behind the vault gate, which are shown only while unlocked. */
 export function useSession(): Session {
   const { state } = useVault();

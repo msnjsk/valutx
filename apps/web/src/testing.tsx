@@ -6,6 +6,8 @@ import { Worker } from 'node:worker_threads';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@vaultx/ui';
 import {
+  type AttachmentRecord,
+  createAttachmentRequestSchema,
   type PasswordHistory,
   type Session,
   vaultChangesRequestSchema,
@@ -18,11 +20,15 @@ import { VaultProvider } from '@/lib/vault';
 
 const THREAD = `
 const { parentPort, workerData } = require('node:worker_threads');
-parentPort.on('message', async ({ password, salt, params }) => {
-  const { deriveKeysFromPassword } = await import(workerData);
+parentPort.on('message', async ({ use, password, salt, params }) => {
+  const derive = await import(workerData);
+  const uses = {
+    master: derive.deriveKeysFromPassword,
+    share: derive.deriveSharePassword,
+    backup: derive.deriveBackupKey,
+  };
   try {
-    const keys = await deriveKeysFromPassword(password, salt, params);
-    parentPort.postMessage({ ok: true, ...keys });
+    parentPort.postMessage({ ok: true, result: await uses[use](password, salt, params) });
   } catch (error) {
     parentPort.postMessage({ ok: false, code: error.code });
   }
@@ -47,8 +53,10 @@ class ThreadWorker {
 export interface Call {
   route: string;
   body: string;
+  bytes?: Uint8Array<ArrayBuffer>;
 }
-type Answer = { status?: number; json?: unknown };
+type Route = (body: string, bytes: Uint8Array<ArrayBuffer>) => Answer;
+type Answer = { status?: number; json?: unknown; bytes?: Uint8Array<ArrayBuffer> };
 
 export const refuse = (status: number, code: string): Answer => ({
   status,
@@ -56,16 +64,19 @@ export const refuse = (status: number, code: string): Answer => ({
 });
 
 /** Routes are "METHOD /path". Everything else is answered with 500. */
-export function stubServer(routes: Record<string, (body: string) => Answer>): Call[] {
+export function stubServer(...tables: Record<string, Route>[]): Call[] {
   const calls: Call[] = [];
   vi.stubGlobal('Worker', ThreadWorker);
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     const route = `${init.method} ${url.replace('/api/v1', '')}`;
     const body = typeof init.body === 'string' ? init.body : '';
-    calls.push({ route, body });
-    const { status = 200, json } =
-      routes[route]?.(body) ?? routes[route.split('?', 1)[0] ?? '']?.(body) ?? refuse(500, 'none');
-    return new Response(json === undefined ? null : JSON.stringify(json), { status });
+    const sent = init.body instanceof Uint8Array ? new Uint8Array(init.body) : new Uint8Array(0);
+    calls.push({ route, body, ...(sent.length > 0 ? { bytes: sent } : {}) });
+    const names = [route, route.split('?', 1)[0] ?? ''];
+    const found = names.flatMap((name) => tables.map((routes) => routes[name])).find(Boolean);
+    const answer = found?.(body, sent) ?? refuse(500, 'none');
+    const { status = 200, json, bytes } = answer;
+    return new Response(bytes ?? (json === undefined ? null : JSON.stringify(json)), { status });
   });
   return calls;
 }
@@ -88,6 +99,7 @@ export async function accountWith(password: string): Promise<Session> {
     clipboardClearSeconds: 30,
     breachCheckEnabled: false,
     breachCheckAvailable: true,
+    shareMailEnabled: true,
     vaultStorage: 'test',
   };
 }
@@ -121,7 +133,9 @@ export function fakeVault() {
         const { ciphertext, folderId, tagIds } = entry;
         const trashedAt = old?.kind === 'item' ? old.trashedAt : null;
         records.set(id, { ...base, kind: 'item', ciphertext, folderId, tagIds, trashedAt });
-        if (entry.history) history.push({ ...entry.history, keyVersion, itemId: id });
+        for (const old of [entry.olderHistory ?? [], entry.history ?? []].flat()) {
+          history.push({ ...old, keyVersion, itemId: id });
+        }
       } else if (op === 'put-folder') {
         const { ciphertext, parentId } = entry;
         records.set(id, { ...base, kind: 'folder', ciphertext, parentId });
@@ -159,6 +173,7 @@ export function fakeVault() {
       },
     }),
     'POST /vault/changes': change,
+    'GET /vault/history': () => ({ json: { entries: history, more: false } }),
   };
   const historyRoute = (itemId: string) => {
     routes[`GET /vault/items/${itemId}/history`] = () => ({
@@ -170,4 +185,58 @@ export function fakeVault() {
     });
   };
   return { records, history, state, routes, historyRoute };
+}
+
+/** /vault/attachments, in memory. Tests can change what is stored. */
+export function fakeFiles() {
+  interface Entry {
+    record: AttachmentRecord;
+    segments: Uint8Array<ArrayBuffer>[];
+    complete: boolean;
+  }
+  const entries = new Map<string, Entry>();
+  const PATH = /^(\w+) \/vault\/attachments\/([\da-f-]{36})(?:\/(complete|segments\/(\d+)))?$/;
+  const fake = {
+    entries,
+    onSegment: undefined as (() => Answer | undefined) | undefined,
+    routes: new Proxy<Record<string, Route>>(
+      {
+        'GET /vault/attachments': () => ({
+          json: {
+            attachments: [...entries.values()].filter((e) => e.complete).map((e) => e.record),
+            usedBytes: [...entries.values()].reduce((sum, { record }) => sum + record.size, 0),
+            quotaBytes: 2 ** 30,
+            maxFileBytes: 50 * 2 ** 20,
+          },
+        }),
+        'POST /vault/attachments': (body) => {
+          const input = createAttachmentRequestSchema.parse(JSON.parse(body));
+          const record = { ...input, createdAt: new Date().toISOString() };
+          entries.set(input.id, { record, segments: [], complete: false });
+          return { status: 204 };
+        },
+      },
+      {
+        ownKeys: (known) => Reflect.ownKeys(known),
+        get: (known, name) => {
+          if (typeof name !== 'string') return undefined;
+          const [, method, id = '', action, index] = PATH.exec(name) ?? [];
+          const entry = entries.get(id);
+          if (!entry) return known[name];
+          return (_body: string, bytes: Uint8Array<ArrayBuffer>): Answer => {
+            if (method === 'DELETE') entries.delete(id);
+            else if (action === 'complete') entry.complete = true;
+            else if (method === 'GET') return { bytes: entry.segments[Number(index)] ?? bytes };
+            else {
+              const refused = fake.onSegment?.();
+              if (refused) return refused;
+              entry.segments[Number(index)] = bytes;
+            }
+            return { status: 204 };
+          };
+        },
+      },
+    ),
+  };
+  return fake;
 }
