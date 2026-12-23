@@ -1,8 +1,15 @@
 'use client';
-import { Button, Notice, TextField } from '@vaultx/ui';
-import { AUTO_LOCK_SECONDS, type TwoFactorSetup } from '@vaultx/validation';
+import { Button, Notice, SelectField, TextField } from '@vaultx/ui';
+import {
+  AUTO_LOCK_SECONDS,
+  CLIPBOARD_CLEAR_SECONDS,
+  PASSWORD_HISTORY_LIMITS,
+  type Settings,
+  TRASH_RETENTION_DAYS,
+  type TwoFactorSetup,
+} from '@vaultx/validation';
 import qrcode from 'qrcode-generator';
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Form } from '@/components/account/form';
 import { api } from '@/lib/api';
 import { useAction } from '@/lib/use-action';
@@ -14,7 +21,7 @@ export function SecuritySettings() {
   return (
     <>
       <TwoFactor />
-      <AutoLock />
+      <VaultSettings />
     </>
   );
 }
@@ -167,34 +174,91 @@ function NewCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   );
 }
 
-function AutoLock() {
+const minutes = (seconds: number) => (seconds === 60 ? '1 minute' : `${seconds / 60} minutes`);
+const days = (count: number) => (count === 365 ? '1 year' : `${count} days`);
+
+function VaultSettings() {
   const session = useSession();
+  return (
+    <>
+      <Choice
+        title="Auto-lock"
+        text="The vault locks after this time without a key press or click."
+        label="Lock after"
+        value={session.autoLockSeconds}
+        values={AUTO_LOCK_SECONDS}
+        name={minutes}
+        toSettings={(autoLockSeconds) => ({ autoLockSeconds })}
+      />
+      <Choice
+        title="Clipboard"
+        text="A copied value is removed from the clipboard after this time, as soon as this page is in front. A clipboard manager on your computer may keep its own copy."
+        label="Clear after"
+        value={session.clipboardClearSeconds}
+        values={CLIPBOARD_CLEAR_SECONDS}
+        name={(seconds) => (seconds < 60 ? `${seconds} seconds` : minutes(seconds))}
+        toSettings={(clipboardClearSeconds) => ({ clipboardClearSeconds })}
+      />
+      <Choice
+        title="Trash"
+        text="Items in the trash are deleted for good after this time. A shorter time also applies to what is in the trash now."
+        label="Delete after"
+        value={session.trashRetentionDays}
+        values={TRASH_RETENTION_DAYS}
+        name={days}
+        toSettings={(trashRetentionDays) => ({ trashRetentionDays })}
+      />
+      <Choice
+        title="Password history"
+        text="How many earlier passwords are kept for each item, encrypted like the item. A smaller number deletes the oldest ones at once."
+        label="Keep"
+        value={session.passwordHistoryLimit}
+        values={PASSWORD_HISTORY_LIMITS}
+        name={(count) => (count === 0 ? 'None' : `The last ${count}`)}
+        toSettings={(passwordHistoryLimit) => ({ passwordHistoryLimit })}
+      />
+    </>
+  );
+}
+
+function Choice<const Value extends number>({
+  title,
+  text,
+  label,
+  value,
+  values,
+  name,
+  toSettings,
+}: {
+  title: string;
+  text: string;
+  label: string;
+  value: number;
+  values: readonly Value[];
+  name: (value: number) => string;
+  toSettings: (value: Value) => Settings;
+}) {
   const { refresh } = useVault();
   const { busy, error, run } = useAction();
-  const id = useId();
-  const save = (autoLockSeconds: number) =>
+  const save = (text: string) => {
+    const chosen = values.find((entry) => String(entry) === text);
+    if (chosen === undefined) return;
     void run(async () => {
-      await api.updateSettings({ autoLockSeconds });
+      await api.updateSettings(toSettings(chosen));
       await refresh();
     });
+  };
   return (
-    <Block title="Auto-lock" text="The vault locks after this time without a key press or click.">
-      <label htmlFor={id} className="sr-only">
-        Lock after
-      </label>
-      <select
-        id={id}
+    <Block title={title} text={text}>
+      <SelectField
+        label={label}
+        hideLabel
         disabled={busy}
-        value={session.autoLockSeconds}
-        onChange={(event) => save(Number(event.target.value))}
-        className="h-10 rounded-md border border-line-strong bg-surface px-2 text-sm"
-      >
-        {AUTO_LOCK_SECONDS.map((seconds) => (
-          <option key={seconds} value={seconds}>
-            {seconds === 60 ? '1 minute' : `${seconds / 60} minutes`}
-          </option>
-        ))}
-      </select>
+        value={String(value)}
+        onChange={save}
+        options={values.map((entry) => [String(entry), name(entry)] as const)}
+        className="w-auto"
+      />
       {error && (
         <div className="mt-3">
           <Notice tone="bad">{error}</Notice>

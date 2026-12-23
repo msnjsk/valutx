@@ -51,7 +51,68 @@ export function TextField({ label, hint, error, action, className, ...props }: T
   );
 }
 
-export function PasswordField(props: Omit<TextFieldProps, 'type' | 'action'>) {
+const controlClasses =
+  'w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink disabled:opacity-55 sm:text-sm';
+
+/** Without a name for the same reason as TextField. */
+export function TextArea({
+  label,
+  className,
+  ...props
+}: Omit<ComponentProps<'textarea'>, 'id' | 'name'> & { label: string }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
+      <textarea id={id} className={cn(controlClasses, 'py-2', className)} {...props} />
+    </div>
+  );
+}
+
+export function SelectField({
+  label,
+  hideLabel,
+  options,
+  onChange,
+  className,
+  ...props
+}: Omit<ComponentProps<'select'>, 'id' | 'name' | 'onChange' | 'children'> & {
+  label: string;
+  hideLabel?: boolean;
+  options: readonly (readonly [value: string, text: string])[];
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm font-medium'}>
+        {label}
+      </label>
+      <select
+        id={id}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(controlClasses, 'h-9 px-2', className)}
+        {...props}
+      >
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export function PasswordField({
+  secretName = 'password',
+  ...props
+}: Omit<TextFieldProps, 'type' | 'action'> & {
+  /** What the button shows and hides, if a form has several of these fields. */
+  secretName?: string;
+}) {
   const [visible, setVisible] = useState(false);
   const Icon = visible ? EyeOff : Eye;
   return (
@@ -65,7 +126,7 @@ export function PasswordField(props: Omit<TextFieldProps, 'type' | 'action'>) {
       action={
         <button
           type="button"
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={`${visible ? 'Hide' : 'Show'} ${secretName}`}
           aria-pressed={visible}
           onClick={() => setVisible(!visible)}
           className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-ink-muted hover:text-ink"

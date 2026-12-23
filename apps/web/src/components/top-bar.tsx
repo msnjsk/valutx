@@ -14,13 +14,16 @@ import {
 import { Bell, CircleUserRound, Lock, Menu as MenuIcon, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { typeLabel } from '@/lib/items';
 import { ITEM_TYPE_NAV } from '@/lib/navigation';
 import type { Theme } from '@/lib/theme';
 import { useSession, useVault } from '@/lib/vault';
+import { useVaultData } from '@/lib/vault-data';
 import { CommandSearch } from './command-search';
 import { ServerStatus } from './server-status';
 import { SidebarNav } from './sidebar-nav';
 import { ThemeMenu } from './theme-menu';
+import { useItemPanel } from './vault/item-panel';
 
 function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -39,6 +42,8 @@ function MobileNav() {
 }
 
 function QuickAdd() {
+  const { writable } = useVaultData();
+  const { create } = useItemPanel();
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -48,13 +53,16 @@ function QuickAdd() {
         </Button>
       </MenuTrigger>
       <MenuContent>
-        <MenuNote>Items cannot be saved yet. Vault storage comes next.</MenuNote>
-        {ITEM_TYPE_NAV.map(({ href, label, icon: Icon }) => (
-          <MenuItem key={href} disabled>
-            <Icon aria-hidden />
-            {label}
-          </MenuItem>
-        ))}
+        {!writable && <MenuNote>This server does not store vault items yet.</MenuNote>}
+        {ITEM_TYPE_NAV.map(
+          ({ itemType, icon: Icon }) =>
+            itemType && (
+              <MenuItem key={itemType} disabled={!writable} onSelect={() => create(itemType)}>
+                <Icon aria-hidden />
+                {typeLabel(itemType)}
+              </MenuItem>
+            ),
+        )}
       </MenuContent>
     </Menu>
   );

@@ -144,8 +144,8 @@ const tools: NavItem[] = [
     label: 'Generator',
     icon: WandSparkles,
     empty: {
-      title: 'The generator is not available yet',
-      text: 'It will create random passwords and passphrases on this device.',
+      title: '',
+      text: '',
     },
   },
   { href: '/settings', label: 'Settings', icon: Settings, empty: { title: '', text: '' } },
@@ -175,7 +175,7 @@ export const SETTINGS_SECTIONS = [
   {
     slug: 'security',
     label: 'Security',
-    text: 'Two-factor authentication and auto-lock.',
+    text: 'Two-factor authentication, locking, clipboard, trash and password history.',
   },
   {
     slug: 'encryption',

@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { VaultProvider } from '@/lib/vault';
 
 export function Providers({ children }: { children: ReactNode }) {
-  // In memory only. Do not add a persister: query data will include vault content.
+  // In memory only. Vault content is not here but in VaultStore. Do not add a persister anyway.
   const [client] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={client}>

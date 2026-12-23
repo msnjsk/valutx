@@ -5,6 +5,8 @@ export {
   Checkbox,
   Notice,
   PasswordField,
+  SelectField,
+  TextArea,
   TextField,
   type TextFieldProps,
 } from './components/field.js';

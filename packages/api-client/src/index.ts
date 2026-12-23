@@ -7,6 +7,8 @@ import {
   type Device,
   devicesSchema,
   type KdfParameters,
+  type PasswordHistory,
+  passwordHistorySchema,
   kdfParametersSchema,
   livenessReportSchema,
   readinessReportSchema,
@@ -16,8 +18,13 @@ import {
   registrationEmailSchema,
   type Session,
   sessionSchema,
+  type Settings,
   type TwoFactorSetup,
   twoFactorSetupSchema,
+  type VaultChange,
+  type VaultPage,
+  vaultPageSchema,
+  vaultRevisionSchema,
 } from '@vaultx/validation';
 
 /** Carries the server's error code. Never carries the request body, which may hold ciphertext. */
@@ -144,8 +151,7 @@ export function createApiClient(options: ApiClientOptions) {
 
     changePassword: (input: Proof & { credentials: Credentials }): Promise<Session> =>
       call('POST', '/account/password', sessionSchema, input),
-    updateSettings: (input: { autoLockSeconds: number }) =>
-      send('PATCH', '/account/settings', input),
+    updateSettings: (input: Settings) => send('PATCH', '/account/settings', input),
     startTwoFactor: (proof: Proof): Promise<TwoFactorSetup> =>
       call('POST', '/account/two-factor/setup', twoFactorSetupSchema, proof),
     enableTwoFactor: async (code: string): Promise<string[]> =>
@@ -165,5 +171,18 @@ export function createApiClient(options: ApiClientOptions) {
     endOtherSessions: () => send('POST', '/account/sessions/end-others'),
     activity: async (): Promise<Activity['events']> =>
       (await call('GET', '/account/activity', activitySchema)).events,
+
+    /** Encrypted records that changed after this revision. */
+    vaultChanges: (since: number): Promise<VaultPage> =>
+      call('GET', `/vault/changes?since=${since}`, vaultPageSchema),
+    changeVault: (input: {
+      keyVersion: number;
+      changes: VaultChange[];
+    }): Promise<{ revision: number }> => call('POST', '/vault/changes', vaultRevisionSchema, input),
+    passwordHistory: async (itemId: string): Promise<PasswordHistory['entries']> =>
+      (await call('GET', `/vault/items/${itemId}/history`, passwordHistorySchema)).entries,
+    /** One entry, or all of them. */
+    forgetPasswords: (itemId: string, entry?: string) =>
+      send('DELETE', `/vault/items/${itemId}/history${entry ? `/${entry}` : ''}`),
   };
 }

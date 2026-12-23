@@ -5,7 +5,12 @@ import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TooltipProvider } from '@vaultx/ui';
-import type { Session } from '@vaultx/validation';
+import {
+  type PasswordHistory,
+  type Session,
+  vaultChangesRequestSchema,
+  type VaultRecord,
+} from '@vaultx/validation';
 import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import { createAccountKeys } from '@/lib/keys';
@@ -59,7 +64,8 @@ export function stubServer(routes: Record<string, (body: string) => Answer>): Ca
     const route = `${init.method} ${url.replace('/api/v1', '')}`;
     const body = typeof init.body === 'string' ? init.body : '';
     calls.push({ route, body });
-    const { status = 200, json } = routes[route]?.(body) ?? refuse(500, 'none');
+    const { status = 200, json } =
+      routes[route]?.(body) ?? routes[route.split('?', 1)[0] ?? '']?.(body) ?? refuse(500, 'none');
     return new Response(json === undefined ? null : JSON.stringify(json), { status });
   });
   return calls;
@@ -78,6 +84,10 @@ export async function accountWith(password: string): Promise<Session> {
     twoFactorEnabled: false,
     recoveryKeyCreatedAt: null,
     autoLockSeconds: 300,
+    trashRetentionDays: 30,
+    passwordHistoryLimit: 20,
+    clipboardClearSeconds: 30,
+    vaultStorage: 'test',
   };
 }
 
@@ -88,3 +98,60 @@ export const wrapper = ({ children }: { children: ReactNode }) => (
     </TooltipProvider>
   </QueryClientProvider>
 );
+
+/** The part of the vault API that the pages need. Tests can change `records` like a bad server. */
+export function fakeVault() {
+  const records = new Map<string, VaultRecord>();
+  const history: (PasswordHistory['entries'][number] & { itemId: string })[] = [];
+  const state = { revision: 0 };
+  const createdAt = new Date().toISOString();
+  const change = (body: string): Answer => {
+    const { keyVersion, changes } = vaultChangesRequestSchema.parse(JSON.parse(body));
+    const outdated = changes.some(
+      ({ id, expectedRevision }) => (records.get(id)?.revision ?? 0) !== expectedRevision,
+    );
+    if (outdated) return refuse(409, 'outdated');
+    for (const entry of changes) {
+      const { id, op } = entry;
+      const old = records.get(id);
+      const base = { id, revision: (state.revision += 1), keyVersion, createdAt };
+      if (op === 'put-item') {
+        const { ciphertext, folderId, tagIds } = entry;
+        const trashedAt = old?.kind === 'item' ? old.trashedAt : null;
+        records.set(id, { ...base, kind: 'item', ciphertext, folderId, tagIds, trashedAt });
+        if (entry.history) history.push({ ...entry.history, keyVersion, itemId: id });
+      } else if (op === 'put-folder') {
+        const { ciphertext, parentId } = entry;
+        records.set(id, { ...base, kind: 'folder', ciphertext, parentId });
+      } else if (op === 'put-tag') {
+        records.set(id, { ...base, kind: 'tag', ciphertext: entry.ciphertext });
+      } else if (old?.kind === 'item' && (op === 'trash-item' || op === 'restore-item')) {
+        records.set(id, { ...old, ...base, trashedAt: op === 'trash-item' ? createdAt : null });
+      } else if (old) {
+        records.set(id, { ...old, ...base, ciphertext: null });
+      }
+    }
+    return { json: { revision: state.revision } };
+  };
+  const routes: Record<string, (body: string) => Answer> = {
+    // Everything each time. The page has to cope with entries that it knows.
+    'GET /vault/changes': () => ({
+      json: {
+        records: [...records.values()].sort((a, b) => a.revision - b.revision),
+        revision: state.revision,
+        more: false,
+      },
+    }),
+    'POST /vault/changes': change,
+  };
+  const historyRoute = (itemId: string) => {
+    routes[`GET /vault/items/${itemId}/history`] = () => ({
+      json: {
+        entries: history
+          .filter((entry) => entry.itemId === itemId)
+          .map(({ id, keyVersion, ciphertext }) => ({ id, keyVersion, ciphertext })),
+      },
+    });
+  };
+  return { records, history, state, routes, historyRoute };
+}

@@ -15,11 +15,14 @@ import {
 import type { Credentials, KdfParameters, Session } from '@vaultx/validation';
 import type { KdfReply, KdfRequest } from '@/workers/kdf.worker';
 
-export const toText = (bytes: Uint8Array): string =>
-  btoa(String.fromCharCode(...bytes))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replace(/=+$/, '');
+export function toText(bytes: Uint8Array): string {
+  let binary = '';
+  // In parts: a function takes only so many arguments, and a note can be long.
+  for (let start = 0; start < bytes.length; start += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(start, start + 8192));
+  }
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
 
 export const toBytes = (text: string): Uint8Array<ArrayBuffer> =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));

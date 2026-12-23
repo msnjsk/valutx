@@ -15,6 +15,17 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push }),
 }));
 
+const show = vi.hoisted(() => vi.fn());
+vi.mock('./vault/item-panel', () => ({ useItemPanel: () => ({ show }) }));
+vi.mock('@/lib/vault-data', () => {
+  const content = { type: 'login', title: 'Ferry', values: {}, folderId: null, tagIds: [] };
+  const item = { id: 'one', trashedAt: null, content };
+  const gone = { id: 'two', trashedAt: '2026-01-01', content };
+  const items = new Map([item, gone].map((entry) => [entry.id, entry]));
+  const data = { items, folders: new Map(), tags: new Map() };
+  return { useVaultData: () => data };
+});
+
 beforeEach(() => {
   // jsdom has no layout; Radix and the palette only need these to exist.
   Element.prototype.scrollIntoView = () => undefined;
@@ -64,6 +75,16 @@ describe('CommandSearch', () => {
     await user.keyboard('{ArrowDown}{Enter}');
     expect(push).toHaveBeenCalledExactlyOnceWith('/security');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('finds items of the open vault, but none in the trash', async () => {
+    const user = userEvent.setup();
+    render(<CommandSearch />);
+    await user.keyboard('{Control>}k{/Control}');
+    await user.type(screen.getByRole('combobox'), 'ferry');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await user.keyboard('{Enter}');
+    expect(show).toHaveBeenCalledExactlyOnceWith('one');
   });
 });
 

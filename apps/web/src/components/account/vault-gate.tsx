@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { openVault, passwordKeys } from '@/lib/keys';
 import { useAction } from '@/lib/use-action';
 import { useVault } from '@/lib/vault';
+import { VaultDataProvider } from '@/lib/vault-data';
 import { AccountCard } from './account-card';
 import { Form } from './form';
 
@@ -18,7 +19,13 @@ export function VaultGate({ children }: { children: ReactNode }) {
     if (status === 'signed-out') router.replace('/login');
   }, [status, router]);
 
-  if (status === 'unlocked') return children;
+  if (status === 'unlocked') {
+    return (
+      <VaultDataProvider vaultKey={state.vaultKey} keyVersion={state.session.vault.keyVersion}>
+        {children}
+      </VaultDataProvider>
+    );
+  }
   if (status === 'locked') return <Unlock session={state.session} />;
   if (status === 'unreachable') {
     return (

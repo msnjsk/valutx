@@ -10,7 +10,7 @@ export const DialogClose = Primitive.Close;
 interface DialogContentProps extends ComponentProps<typeof Primitive.Content> {
   /** Announced by screen readers. Render a visible heading separately if one is wanted. */
   label: string;
-  placement?: 'center' | 'left';
+  placement?: 'center' | 'left' | 'right';
 }
 
 export function DialogContent({
@@ -29,6 +29,8 @@ export function DialogContent({
           'fixed z-50 border-line bg-raised shadow-xl shadow-black/20 outline-none',
           placement === 'center' &&
             'animate-pop inset-x-4 top-[12vh] mx-auto max-w-lg overflow-hidden rounded-xl border',
+          placement === 'right' &&
+            'inset-y-0 right-0 flex w-full flex-col overflow-y-auto border-l sm:max-w-lg',
           placement === 'left' && 'inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r',
           className,
         )}

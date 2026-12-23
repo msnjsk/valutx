@@ -1,8 +1,10 @@
 import { EmptyState } from '@vaultx/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ItemTable } from '@/components/item-table';
 import { PageTitle } from '@/components/page-title';
+import { Folders } from '@/components/vault/folders';
+import { Generator } from '@/components/vault/generator';
+import { SectionItems } from '@/components/vault/section-items';
 import { findSection } from '@/lib/navigation';
 
 interface Props {
@@ -15,13 +17,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SectionPage({ params }: Props) {
-  const section = findSection((await params).section);
+  const { section: slug } = await params;
+  const section = findSection(slug);
   if (!section) notFound();
   return (
     <>
       <PageTitle>{section.label}</PageTitle>
       {section.listsItems ? (
-        <ItemTable section={section} />
+        <SectionItems slug={slug} />
+      ) : slug === 'folders' ? (
+        <Folders />
+      ) : slug === 'generator' ? (
+        <div className="max-w-xl rounded-lg border border-line bg-surface p-5">
+          <Generator />
+        </div>
       ) : (
         <div className="rounded-lg border border-line bg-surface">
           <EmptyState icon={section.icon} title={section.empty.title}>

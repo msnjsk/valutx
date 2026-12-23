@@ -10,6 +10,7 @@ const buttonVariants = cva(
         primary: 'bg-accent text-white not-disabled:not-aria-disabled:hover:bg-accent-hover',
         outline:
           'border border-line bg-surface text-ink not-disabled:not-aria-disabled:hover:bg-hover',
+        danger: 'bg-surface border border-bad text-bad not-disabled:hover:bg-hover',
         ghost:
           'text-ink-muted not-disabled:not-aria-disabled:hover:bg-hover not-disabled:not-aria-disabled:hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink',
       },

@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 import { api, onSignedOut } from './api';
+import { clearClipboard } from './clipboard';
 
 /** The vault key exists only in this state: not extractable, and gone after a reload. */
 export type VaultState =
@@ -65,6 +66,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   const forget = useCallback(
     (next: (state: VaultState) => VaultState) => {
       setState(next);
+      void clearClipboard();
       queries.removeQueries({ queryKey: ['account'] });
     },
     [queries],

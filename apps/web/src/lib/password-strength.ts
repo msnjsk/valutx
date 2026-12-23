@@ -23,14 +23,17 @@ export interface Strength {
   text: string;
 }
 
+/** Estimated guesses as a power of ten. */
+export const guessesLog10 = (password: string, words: string[] = []): number =>
+  estimator.check(password.slice(0, MAX_CHECKED_LENGTH), words).guessesLog10;
+
 export function strengthOf(password: string, email: string): Strength {
   if (password.length < MIN_LENGTH) {
     const progress = (password.length / MIN_LENGTH) * 0.4;
     return { accepted: false, progress, text: `At least ${MIN_LENGTH} characters.` };
   }
   const words = ['vaultx', email, ...email.split(/[@._+-]/)].filter((word) => word.length > 2);
-  const { guessesLog10 } = estimator.check(password.slice(0, MAX_CHECKED_LENGTH), words);
-  const progress = Math.min(1, guessesLog10 / MIN_GUESSES_LOG10);
+  const progress = Math.min(1, guessesLog10(password, words) / MIN_GUESSES_LOG10);
   if (progress < 1) {
     const text = 'Too easy to guess. Add more words that do not belong together.';
     return { accepted: false, progress, text };

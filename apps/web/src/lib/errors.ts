@@ -2,6 +2,19 @@ import { ApiError } from '@vaultx/api-client';
 import { CryptoError, type CryptoErrorCode } from '@vaultx/crypto';
 import type { AuthErrorCode } from '@vaultx/validation';
 
+const LOCAL = {
+  'too-long': 'This is too long to be saved. Shorten the notes or the custom fields.',
+  'not-valid': 'Something in this form cannot be saved. Check the name and the fields.',
+  'no-clipboard': 'The browser did not allow copying.',
+} as const;
+/** Found on this device, before anything was sent. */
+export class LocalError extends Error {
+  constructor(readonly code: keyof typeof LOCAL) {
+    super(code);
+    this.name = 'LocalError';
+  }
+}
+
 const API: Record<AuthErrorCode, string> = {
   invalid_credentials: 'The email address or the password is wrong.',
   second_factor_required: 'Enter the code from your authenticator app.',
@@ -13,6 +26,8 @@ const API: Record<AuthErrorCode, string> = {
   not_signed_in: 'Your session has ended. Sign in again.',
   too_many_attempts: 'Too many attempts.',
   outdated: 'This was changed in another place in the meantime. Reload the page and try again.',
+  vault_closed: 'This server does not store vault items yet.',
+  vault_full: 'The vault is full. Delete something permanently first.',
 };
 const CRYPTO: Record<CryptoErrorCode, string> = {
   'decryption-failed': 'The password is wrong.',
@@ -27,6 +42,7 @@ const CRYPTO: Record<CryptoErrorCode, string> = {
 
 /** Fixed texts only: an error must never show what was typed. */
 export function errorText(error: unknown): string {
+  if (error instanceof LocalError) return LOCAL[error.code];
   if (error instanceof CryptoError) return CRYPTO[error.code];
   if (error instanceof ApiError) {
     if (error.code in API) {

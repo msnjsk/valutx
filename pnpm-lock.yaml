@@ -179,6 +179,9 @@ importers:
       '@vaultx/crypto':
         specifier: workspace:*
         version: link:../../packages/crypto
+      '@vaultx/password-generator':
+        specifier: workspace:*
+        version: link:../../packages/password-generator
       '@vaultx/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types

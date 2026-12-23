@@ -1,11 +1,23 @@
 'use client';
 import { cn, Dialog, DialogContent, DialogTrigger } from '@vaultx/ui';
-import { Search } from 'lucide-react';
+import { type LucideIcon, Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { type KeyboardEvent, useEffect, useId, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react';
+import { accountOf, searchItems, SORTS, typeIcon, typeLabel, websiteOf } from '@/lib/items';
 import { NAV_ITEMS } from '@/lib/navigation';
+import { useVaultData } from '@/lib/vault-data';
+import { useItemPanel } from './vault/item-panel';
 
-/** Opens with Ctrl/Cmd+K. Finds pages now; vault items join once they can be decrypted locally. */
+interface Result {
+  key: string;
+  label: string;
+  detail: string;
+  icon: LucideIcon | undefined;
+  open: () => void;
+}
+const MAX_ITEMS = 20;
+
+/** Opens with Ctrl/Cmd+K. Finds pages and items, both on this device only. */
 export function CommandSearch() {
   const router = useRouter();
   const id = useId();
@@ -13,8 +25,30 @@ export function CommandSearch() {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const needle = query.trim().toLowerCase();
-  // Match word starts, so that "se" finds Security and not Software licen-se-s.
-  const results = NAV_ITEMS.filter((item) => ` ${item.label.toLowerCase()}`.includes(` ${needle}`));
+  const { items, folders, tags } = useVaultData();
+  const { show } = useItemPanel();
+  const results = useMemo((): Result[] => {
+    // Match word starts, so that "se" finds Security and not Software licen-se-s.
+    const pages = NAV_ITEMS.filter(({ label }) => ` ${label.toLowerCase()}`.includes(` ${needle}`));
+    const live = needle ? [...items.values()].filter(({ trashedAt }) => !trashedAt) : [];
+    const found = searchItems(live, needle, { folders, tags }).sort(SORTS.name.compare);
+    return [
+      ...pages.map(({ href, label, icon }) => ({
+        key: href,
+        label,
+        detail: '',
+        icon,
+        open: () => router.push(href),
+      })),
+      ...found.slice(0, MAX_ITEMS).map((item) => ({
+        key: item.id,
+        label: item.content.title,
+        detail: accountOf(item) || websiteOf(item) || typeLabel(item.content.type),
+        icon: typeIcon(item.content.type),
+        open: () => show(item.id),
+      })),
+    ];
+  }, [needle, items, folders, tags, router, show]);
 
   function changeOpen(next: boolean) {
     setOpen(next);
@@ -33,9 +67,9 @@ export function CommandSearch() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  function go(href: string) {
+  function go(result: Result) {
     changeOpen(false);
-    router.push(href);
+    result.open();
   }
 
   function onInputKeyDown(event: KeyboardEvent) {
@@ -45,7 +79,7 @@ export function CommandSearch() {
       setSelected((selected + step + results.length) % results.length);
     } else if (event.key === 'Enter') {
       const target = results[selected];
-      if (target) go(target.href);
+      if (target) go(target);
     }
   }
 
@@ -65,13 +99,13 @@ export function CommandSearch() {
           <input
             autoFocus
             role="combobox"
-            aria-label="Search pages"
+            aria-label="Search items and pages"
             aria-expanded
             aria-controls={id}
             aria-activedescendant={results[selected] ? `${id}-${selected}` : undefined}
             autoComplete="off"
             spellCheck={false}
-            placeholder="Go to a page"
+            placeholder="Find an item or a page"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -81,27 +115,30 @@ export function CommandSearch() {
             className="h-12 w-full bg-transparent outline-none placeholder:text-ink-muted"
           />
         </div>
-        <ul id={id} role="listbox" aria-label="Pages" className="max-h-80 overflow-y-auto p-1.5">
-          {results.map(({ href, label, icon: Icon }, index) => (
+        <ul id={id} role="listbox" aria-label="Results" className="max-h-80 overflow-y-auto p-1.5">
+          {results.map((result, index) => (
             <li
-              key={href}
+              key={result.key}
               id={`${id}-${index}`}
               role="option"
               aria-selected={index === selected}
               onMouseMove={() => setSelected(index)}
-              onClick={() => go(href)}
+              onClick={() => go(result)}
               className={cn(
                 'flex h-9 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-sm',
                 index === selected && 'bg-hover',
               )}
             >
-              <Icon aria-hidden className="size-4 text-ink-muted" />
-              {label}
+              {result.icon && (
+                <result.icon aria-hidden className="size-4 shrink-0 text-ink-muted" />
+              )}
+              <span className="truncate">{result.label}</span>
+              <span className="ml-auto max-w-1/2 truncate text-ink-muted">{result.detail}</span>
             </li>
           ))}
         </ul>
         {results.length === 0 && (
-          <p className="px-4 pb-5 text-sm text-ink-muted">No page matches “{query}”.</p>
+          <p className="px-4 pb-5 text-sm text-ink-muted">Nothing matches “{query}”.</p>
         )}
       </DialogContent>
     </Dialog>
