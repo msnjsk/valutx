@@ -1,0 +1,21 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Supply-chain guard: ignore versions published in the last 24 hours.
+minimumReleaseAge: 1440
+
+# Dependency install scripts are blocked unless listed here.
+onlyBuiltDependencies:
+  - '@prisma/engines'
+ignoredBuiltDependencies:
+  # Only checks the Node.js version, which `engines` covers.
+  - prisma
+  # Install telemetry, pulled in by swagger-ui-dist.
+  - '@scarf/scarf'
+
+# Patched versions of packages that only the Prisma CLI pulls in.
+# effect: GHSA-7589-6fvf-x4pw, mysql2: GHSA-f763-mv98-7rv9. Remove once Prisma updates them.
+overrides:
+  effect@<=3.22.0: ^3.22.1
+  mysql2@<=3.24.6: ^3.25.0

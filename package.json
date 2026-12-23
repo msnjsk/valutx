@@ -1,0 +1,39 @@
+{
+  "name": "vaultx",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "setup:dev": "node scripts/init-env.mjs && pnpm infra:up && pnpm db:generate && pnpm build:packages && pnpm db:deploy",
+    "infra:up": "docker compose -f docker-compose.dev.yml --env-file .env up -d --wait",
+    "infra:down": "docker compose -f docker-compose.dev.yml --env-file .env down",
+    "db:generate": "pnpm --filter @vaultx/api db:generate",
+    "db:migrate": "pnpm --filter @vaultx/api db:migrate",
+    "db:deploy": "pnpm --filter @vaultx/api db:deploy",
+    "build:packages": "pnpm -r --filter \"./packages/*\" run build",
+    "build": "pnpm -r run build",
+    "dev": "pnpm build:packages && pnpm -r --parallel run dev",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:integration": "pnpm --filter @vaultx/api test:integration",
+    "audit": "pnpm audit --prod"
+  },
+  "devDependencies": {
+    "@next/eslint-plugin-next": "16.5.3",
+    "@types/node": "^22.19.0",
+    "@vaultx/config": "workspace:*",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

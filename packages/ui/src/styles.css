@@ -1,0 +1,97 @@
+/*
+ * VaultX design tokens. Import after `@import 'tailwindcss'`.
+ * Colours use light-dark(), so a theme is chosen only by `color-scheme`, set through
+ * <html data-theme="system | light | dark">. No inline script is needed, which keeps the CSP strict.
+ */
+@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
+
+@source './**/*.tsx';
+
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f6f8fa, #0c1220);
+  --surface: light-dark(#ffffff, #121a2b);
+  --raised: light-dark(#ffffff, #1a2438);
+  --hover: light-dark(#eaeef3, #1e2a40);
+  --line: light-dark(#dce2ea, #243149);
+  --line-strong: light-dark(#8592a6, #61718c);
+  --ink: light-dark(#0f1b2d, #e8edf5);
+  --ink-muted: light-dark(#4d5b70, #a3b0c4);
+  --accent: light-dark(#1d5bd8, #3b76ee);
+  --accent-hover: light-dark(#174bb4, #2f66d8);
+  --accent-ink: light-dark(#1a51c2, #8ab4ff);
+  --accent-soft: light-dark(#e6eefc, #17294d);
+  --good: light-dark(#0b7a53, #4fce9f);
+  --warn: light-dark(#8f5a00, #f0b955);
+  --warn-soft: light-dark(#fdf3dd, #2d2412);
+  --bad: light-dark(#b8262f, #ff8f8f);
+}
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Secrets are set in a face that separates 0/O and 1/l/I. */
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+}
+
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button:not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer utilities {
+  .animate-pop {
+    animation: vx-pop 120ms ease-out;
+  }
+  @keyframes vx-pop {
+    from {
+      opacity: 0;
+      scale: 0.98;
+    }
+  }
+}

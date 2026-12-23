@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+apps/api/src/generated/
+.env
+.env.*
+!.env.example
+backups/
+infrastructure/nginx/certs/
+*.log
+.DS_Store
