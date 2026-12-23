@@ -12,26 +12,31 @@ All routes below need a session cookie, except those marked "public". Every requ
 needs an `Origin` header equal to `WEB_ORIGIN`. The rules are in
 [AUTHENTICATION.md](../security/AUTHENTICATION.md), the exact fields in `packages/validation/src/account.ts`.
 
-| Method        | Path                                                    | Purpose                                                          |
-| ------------- | ------------------------------------------------------- | ---------------------------------------------------------------- |
-| POST          | `/auth/register/start`                                  | Public. Sends a mail; always the same answer                     |
-| POST          | `/auth/register/check`                                  | Public. Address that belongs to a link                           |
-| POST          | `/auth/register/finish`                                 | Public. Creates the account and signs in                         |
-| POST          | `/auth/parameters`                                      | Public. Salt and profile for an address, also for an unknown one |
-| POST          | `/auth/login`                                           | Public. Error `second_factor_required` asks for a code           |
-| POST          | `/auth/recovery/start`, `/auth/recovery/finish`         | Public. New password with the recovery key                       |
-| GET           | `/auth/session`                                         | Account, salt, profile and wrapped vault key                     |
-| POST          | `/auth/logout`                                          | Ends the session                                                 |
-| POST          | `/account/password`                                     | New password; ends the other sessions                            |
-| PATCH         | `/account/settings`                                     | Lock time, clipboard, trash, password history, leak check        |
-| POST          | `/account/two-factor/setup`, `/enable`, `/disable`      | Second factor                                                    |
-| POST          | `/account/two-factor/recovery-codes`                    | New recovery codes; the old ones stop working                    |
-| PUT, POST     | `/account/recovery-key`, `/account/recovery-key/remove` | Create or replace, and remove                                    |
-| GET           | `/account/devices`                                      | Devices with their last sync, and open sessions                  |
-| PATCH, DELETE | `/account/devices/:id`                                  | Rename, revoke                                                   |
-| DELETE        | `/account/sessions/:id`                                 | End one session                                                  |
-| POST          | `/account/sessions/end-others`                          | End all others                                                   |
-| GET           | `/account/activity`                                     | The last 50 events                                               |
+| Method        | Path                                                    | Purpose                                                                   |
+| ------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- |
+| POST          | `/auth/register/start`                                  | Public. Sends a mail; always the same answer                              |
+| POST          | `/auth/register/check`                                  | Public. Address that belongs to a link                                    |
+| POST          | `/auth/register/finish`                                 | Public. Creates the account and signs in                                  |
+| POST          | `/auth/parameters`                                      | Public. Salt and profile for an address, also for an unknown one          |
+| POST          | `/auth/login`                                           | Public. Error `second_factor_required` asks for a code                    |
+| POST          | `/auth/extension/login`                                 | Public, extension only. Like `/auth/login`, with the tokens in the answer |
+| POST          | `/auth/recovery/start`, `/auth/recovery/finish`         | Public. New password with the recovery key                                |
+| GET           | `/auth/session`                                         | Account, salt, profile and wrapped vault key                              |
+| POST          | `/auth/logout`                                          | Ends the session                                                          |
+| POST          | `/account/password`                                     | New password; ends the other sessions                                     |
+| PATCH         | `/account/settings`                                     | Lock time, clipboard, trash, password history, leak check                 |
+| POST          | `/account/two-factor/setup`, `/enable`, `/disable`      | Second factor                                                             |
+| POST          | `/account/two-factor/recovery-codes`                    | New recovery codes; the old ones stop working                             |
+| PUT, POST     | `/account/recovery-key`, `/account/recovery-key/remove` | Create or replace, and remove                                             |
+| GET           | `/account/devices`                                      | Devices with their last sync, and open sessions                           |
+| PATCH, DELETE | `/account/devices/:id`                                  | Rename, revoke                                                            |
+| DELETE        | `/account/sessions/:id`                                 | End one session                                                           |
+| POST          | `/account/sessions/end-others`                          | End all others                                                            |
+| GET           | `/account/activity`                                     | The last 50 events                                                        |
+
+The browser extension sends its token as `Authorization: Bearer` and no cookie. It may use only
+`/auth/parameters`, `/auth/extension/login`, `/auth/session`, `/auth/logout` and `/vault/changes`; everything else
+answers `403` ([AUTOFILL.md](../security/AUTOFILL.md), section 7).
 
 ## Vault
 

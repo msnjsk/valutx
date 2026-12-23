@@ -32,7 +32,9 @@ Choose one:
 | 9 Passkeys (D12)             |        |
 | 10 Leak check (D13)          |        |
 | 11 Offline copy (D14)        |        |
-| 12 Missing threats           |        |
+| 12 Key in the extension (D8) |        |
+| 13 Matching and autofill     |        |
+| 14 Missing threats           |        |
 
 ## Findings
 

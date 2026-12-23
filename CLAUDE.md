@@ -3,7 +3,7 @@
 Self-hosted password manager. Security and data integrity come before speed. Read
 `docs/architecture/SYSTEM_ARCHITECTURE.md` and `docs/security/THREAT_MODEL.md` before design changes.
 
-**Current state: Phases 1 to 6 done. The vault works in development, for test data only. A production
+**Current state: Phases 1 to 7 done. The vault works in development, for test data only. A production
 server refuses to store items (`apps/api/src/vault/storage.ts`) until Gate C is met; never loosen that.** Rules for accounts are in
 `docs/security/AUTHENTICATION.md`; change it together with the code. `packages/crypto` implements
 `docs/security/ENCRYPTION_ARCHITECTURE.md`; change the two together, and give any format change a new
@@ -31,9 +31,9 @@ running.
 
 ## Conventions
 
-- Decrypted records live only in `apps/web/src/lib/vault-store.ts` and in React state below it. What is
+- Decrypted records live only in `packages/vault-client/src/vault-store.ts` and in React state below it. What is
   inside a record is defined in `packages/validation/src/item-content.ts`, which the API must not use.
-- The offline copy (`apps/web/src/lib/offline-copy.ts`, IndexedDB) holds envelopes and the wrapped key only, and only
+- The offline copy (`packages/vault-client/src/offline-copy.ts`, IndexedDB) holds envelopes and the wrapped key only, and only
   where the user turned it on. What happens to a change that meets a newer version is decided in `pending.ts` and
   `vault-store.ts`, by the server's order and never by a clock.
 - Inside the vault use `VaultLink` and `goTo` (`lib/navigate.tsx`), not `next/link` or the router: those ask the
@@ -43,6 +43,10 @@ running.
   only five digits of a fingerprint may leave it, after consent (T31); never log, store or cache them.
 - Import `@vaultx/crypto/password` only in the key derivation worker; it loads WebAssembly. Import
   `@vaultx/crypto/server` only in the API. Needs Node.js 24.7 or later.
+- `packages/vault-client` is shared by the web app and the extension. Keep what both need there, never copy it.
+- The rules of the extension are in `docs/security/AUTOFILL.md`; change it together with the code. Show nothing inside
+  websites, answer them nothing, and add no permission without a decision. Its vault lives in `offscreen.html`.
+- The extension may use only API routes marked `@ExtensionAllowed()`.
 - Every API route needs a session unless it is marked `@Public()`. Use `127.0.0.1`, not `localhost`.
 - TypeScript strict, ES modules. Relative imports end in `.js` in `packages/*` and `apps/api`.
 - API injection uses explicit `@Inject(Token)`; tests run through a transform without type metadata.

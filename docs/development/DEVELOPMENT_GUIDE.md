@@ -30,7 +30,9 @@ test a reload, use a production build.
 **API documentation:** <http://127.0.0.1:4100/api/docs>
 
 **Extension:** open `chrome://extensions`, enable developer mode, choose "Load unpacked" and select
-`apps/browser-extension/dist`.
+`apps/browser-extension/dist`. In Edge it is `edge://extensions`. The server address is `http://127.0.0.1:3100`. After a
+change, press the reload button there and load open websites again. The id is always the same, because the manifest has a
+public key. An extension with another id needs an entry in `EXTENSION_IDS`.
 
 **Ports:** 3100 web, 4100 API, 55432 PostgreSQL, 56379 Redis. They avoid the usual defaults on purpose.
 Windows lets two programs listen on the same port when one uses `0.0.0.0` and the other `127.0.0.1`,

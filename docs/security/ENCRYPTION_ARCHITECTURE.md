@@ -22,7 +22,8 @@ Related: [THREAT_MODEL.md](THREAT_MODEL.md) (T and D numbers), [KEY_MANAGEMENT.m
 | D7  | `libsodium-wrappers-sumo` for Argon2id, in its own worker                                                 | Fast and active, and its C library had an external review. For the other fast option we found none |
 | D9  | New: the encrypted copy of folder, parent and tag ids decides; the plaintext columns are only an index    | Otherwise the server can silently reorganise the vault                                             |
 
-D8 (the unlocked key in the extension) stays open until Phase 7.
+D8: the unlocked key in the extension is a non-extractable `CryptoKey` in the memory of a hidden page
+([AUTOFILL.md](AUTOFILL.md), section 6). It is part of the review.
 
 ## 2. Building blocks
 
@@ -213,7 +214,8 @@ has `worker-src 'self'`. The worker is one bundled file, `/kdf-worker.js`, whose
 
 If WebAssembly is not available, VaultX must show an error and must not use a slower implementation.
 The package checks this before it loads libsodium. The ES module build of 0.8.4 contains no plain
-JavaScript fallback; other builds may, so check this again when updating. The extension manifest needs the keyword for its pages in Phase 7.
+JavaScript fallback; other builds may, so check this again when updating. The extension has the keyword for all of
+its pages, because its manifest has one policy for all; the derivation still runs in the worker only.
 
 Vault keys are imported as non-extractable HKDF keys after unlock. This makes copying harder for
 injected code; it does not stop such code from decrypting while the vault is unlocked.

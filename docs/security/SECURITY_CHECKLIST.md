@@ -38,6 +38,16 @@ A box is ticked only when a named test or a dated review proves it. An intention
 - [x] Two separate browsers and a production build, with the server switched off in between: Edge, 2026-12-23
 - [ ] Firefox, Safari and phones
 
+## Phase 7: browser extension
+
+- [x] Matching, senders, permissions, locking and saving: `apps/browser-extension/src/*.test.ts`. Access to the server:
+      `apps/api/test/extension.test.ts`. The tests fail when one of fourteen rules is broken on purpose
+- [x] The whole journey in real Chrome and Edge with hostile pages (frames, invisible form, similar names, events made by
+      the page), and in Chrome with the permissions as shipped: 2026-12-23
+- [ ] The two permission questions of the browser, answered by a person
+- [ ] Tried on well-known websites
+- [ ] **Independent review of the matching rules** (phase plan)
+
 ## Gate C: before vault data is stored
 
 **Not met: the independent review is missing.** The vault was built in Phase 4 for test data. Until this gate

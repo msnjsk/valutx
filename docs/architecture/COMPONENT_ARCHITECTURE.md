@@ -4,9 +4,10 @@
 
 ```mermaid
 flowchart TD
-  web[apps/web] --> client[api-client] & ui & crypto & validation & types[shared-types] & gen[password-generator]
-  ext[apps/browser-extension] --> ui & crypto
+  web[apps/web] --> vault[vault-client] & client[api-client] & ui & crypto & validation & types[shared-types] & gen[password-generator]
+  ext[apps/browser-extension] --> vault & client & ui & crypto & validation & gen
   api[apps/api] --> types & validation & crypto
+  vault --> client & crypto & validation & types
   client --> validation & types
   validation --> types
 ```
@@ -39,9 +40,9 @@ service and tests. Modules are added when they are implemented; there are no emp
 - `src/lib/navigation.ts` is the single list of sections. The sidebar, the search dialog and
   `findPage` read it. All pages of the vault are one route, `(vault)/[[...path]]`, and one client component. Moving
   between them changes the address without a request (`src/lib/navigate.tsx`), so it works offline.
-- `src/lib/vault-store.ts` is the only place that encrypts and decrypts records. It holds the open vault in
+- `packages/vault-client/src/vault-store.ts`, shared with the extension, is the only place that encrypts and decrypts records. It holds the open vault in
   memory, checks relations against the encrypted copy (D9), and is dropped on lock.
-- `src/lib/offline-copy.ts` is the encrypted copy in IndexedDB, `src/lib/pending.ts` the queue of unsent changes and
+- `offline-copy.ts` in the same package is the encrypted copy in IndexedDB, `pending.ts` the queue of unsent changes and
   the rules for conflicts. `vault-store.ts` uses both ([SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md), 5.3). Tabs
   take turns with a Web Lock.
 - `src/workers/service.worker.ts` becomes `public/sw.js`. It keeps the program, not data, so that the page opens
@@ -53,7 +54,7 @@ service and tests. Modules are added when they are implemented; there are no emp
 - `src/components` holds the shell. Components are server components unless they need state.
 - Decrypted vault data exists only in client components and only in memory. The TanStack Query cache must
   not be persisted.
-- `src/workers/kdf.worker.ts` derives the keys. `scripts/build-worker.mjs` bundles it to
+- `kdf-worker.ts` in `packages/vault-client` derives the keys. `scripts/build-worker.mjs` bundles it to
   `public/kdf-worker.js`, which has its own policy.
 - `src/lib/vault.tsx` holds the session and the vault key in React state. `VaultGate` shows vault pages only
   while it is unlocked. Locking and signing out reach the other tabs.
@@ -71,22 +72,27 @@ separates `0`/`O` and `1`/`l`/`I`.
 
 ```mermaid
 flowchart LR
-  popup["Popup<br/>(extension page)"] <-->|"runtime messages"| sw["Service worker<br/>holds the unlocked key"]
-  cs["Content script<br/>(Phase 7)"] <-->|"one credential,<br/>after a user action"| sw
+  popup["Popup<br/>password, lists, questions"] -->|"key, once,<br/>BroadcastChannel"| host["Hidden page<br/>holds the open vault"]
+  popup <-->|"requests"| host
+  sw["Service worker<br/>no key, no items"] -->|"address from the browser,<br/>typed login"| host
+  cs["Script in the main frame"] -->|"form seen, login typed.<br/>No answer"| sw
+  popup -->|"one login,<br/>after a click"| cs
   page["Web page<br/>untrusted"] --- cs
 ```
 
-**Built:** the popup and the service worker. The manifest requests no permissions. The worker
-answers only this extension's own pages and ignores messages from tabs.
+| File                                | Content                                                          |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| `src/match.ts`                      | Which login belongs to which page                                |
+| `src/messages.ts`                   | All messages with their schemas, and who may send them           |
+| `src/vault-host.ts`, `offscreen.ts` | The open vault: answers, locking, logins typed on websites       |
+| `src/background.ts`                 | Service worker: messages of websites, badge, script for websites |
+| `src/login-form.ts`, `content.ts`   | Finding, filling and reading login fields                        |
+| `src/popup`                         | Server, sign-in, unlocking, logins, generator, settings          |
+| `src/storage.ts`                    | What is stored, and the check of the server address              |
 
-**Rules for Phase 7:**
-
-- The service worker decides which credentials match, based on the sender's URL as reported by the
-  browser and never on data in the message.
-- A match requires the same scheme and the same registrable domain, using the Public Suffix List.
-  HTTPS credentials are never filled into HTTP pages.
-- No filling in cross-origin frames, and no filling without a user action.
-- The content script receives one credential at the moment of filling, never a list with passwords.
-- The master password is typed only on an extension page and is not sent in a message.
+The rules and their reasons are in [AUTOFILL.md](../security/AUTOFILL.md). The encryption, the store and the
+derivation come from `packages/vault-client` and `packages/crypto`; the extension has none of its own.
+`scripts/build-scripts.mjs` bundles the script for websites and the key derivation into one file each, Vite builds the
+rest.
 
 Edge runs the same package. Only standard `chrome.*` APIs are used.

@@ -37,7 +37,7 @@ code only after a correct password.
 | New token    | At every sign-in, after a password change and after turning on the second factor                                                                       |
 | Checked      | For every request: expiry, revoked session or device, account status, version of the password                                                          |
 | Ends         | Sign-out, revoked device, or "end session". A password change or a new second factor ends all other sessions. Use of the recovery key ends all of them |
-| Other origin | Every changing request needs an `Origin` header equal to `WEB_ORIGIN`                                                                                  |
+| Other origin | Every changing request needs an `Origin` header equal to `WEB_ORIGIN`; on the routes for the extension, its origin from `EXTENSION_IDS`                |
 
 A second cookie identifies the device for a year. It signs nobody in. It avoids a "new device" mail each
 time, and gives the owner a separate counter for wrong passwords (section 6). A revoked device must sign in
@@ -47,6 +47,9 @@ A device with an offline copy can open it without a session, because no server i
 its session stops sync at once, but the copy is deleted only when the device next reaches the server. A device
 that stays offline keeps it (T24). Signing out without the server deletes the copy at once and ends the session at the
 next contact; until then the session is still valid on the server.
+
+The browser extension is a device of its own, with a token in a header and access to the vault routes only
+([AUTOFILL.md](AUTOFILL.md), section 7). Its session token is kept in memory and ends with the browser.
 
 A browser on the same computer account can copy cookies. VaultX does not bind sessions to a device key.
 

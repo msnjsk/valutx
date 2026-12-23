@@ -52,6 +52,9 @@ other address.
 
 After your own accounts exist, `REGISTRATION_ENABLED=false` stops new ones.
 
+The browser extension from this repository may sign in without a setting. For one with another id, set
+`EXTENSION_IDS`, separated by commas.
+
 ## Check against known leaks
 
 Off by default. To offer it, set `BREACH_CHECK_ENABLED=true` in `.env` and add the profile `breach`, for example
