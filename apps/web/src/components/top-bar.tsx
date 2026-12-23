@@ -14,14 +14,15 @@ import {
 } from '@vaultx/ui';
 import { Bell, CircleUserRound, Lock, Menu as MenuIcon, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { typeLabel } from '@/lib/items';
+import { goTo } from '@/lib/navigate';
 import { ITEM_TYPE_NAV } from '@/lib/navigation';
 import type { Theme } from '@/lib/theme';
 import { useSession, useVault } from '@/lib/vault';
 import { useVaultData } from '@/lib/vault-data';
 import { CommandSearch } from './command-search';
-import { ServerStatus } from './server-status';
+import { useSignOut } from './sign-out';
+import { SyncStatus } from './sync-status';
 import { SidebarNav } from './sidebar-nav';
 import { ThemeMenu } from './theme-menu';
 import { useItemPanel } from './vault/item-panel';
@@ -85,22 +86,24 @@ function QuickAdd() {
 }
 
 function AccountMenu() {
-  const router = useRouter();
-  const { signOut } = useVault();
+  const { signOut, dialog } = useSignOut();
   const { user } = useSession();
   return (
-    <Menu>
-      <MenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Account">
-          <CircleUserRound aria-hidden />
-        </Button>
-      </MenuTrigger>
-      <MenuContent>
-        <MenuNote>{user.email}</MenuNote>
-        <MenuItem onSelect={() => router.push('/settings/account')}>Account settings</MenuItem>
-        <MenuItem onSelect={() => void signOut().catch(() => undefined)}>Sign out</MenuItem>
-      </MenuContent>
-    </Menu>
+    <>
+      <Menu>
+        <MenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Account">
+            <CircleUserRound aria-hidden />
+          </Button>
+        </MenuTrigger>
+        <MenuContent>
+          <MenuNote>{user.email}</MenuNote>
+          <MenuItem onSelect={() => goTo('/settings/account')}>Account settings</MenuItem>
+          <MenuItem onSelect={signOut}>Sign out</MenuItem>
+        </MenuContent>
+      </Menu>
+      {dialog}
+    </>
   );
 }
 
@@ -111,7 +114,7 @@ export function TopBar({ theme }: { theme: Theme }) {
       <MobileNav />
       <CommandSearch />
       <div className="ml-auto flex items-center gap-1 pl-2">
-        <ServerStatus />
+        <SyncStatus />
         <QuickAdd />
         <Menu>
           <MenuTrigger asChild>

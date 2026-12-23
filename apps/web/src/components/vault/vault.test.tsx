@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/app-shell';
 import { VaultGate } from '@/components/account/vault-gate';
 import { SecuritySettings } from '@/components/settings/security-settings';
+import { NAV_ITEMS } from '@/lib/navigation';
 import { accountWith, type Call, fakeVault, stubServer, wrapper } from '@/testing';
 import { Folders } from './folders';
 import { Generator } from './generator';
@@ -15,6 +16,11 @@ vi.mock('next/navigation', () => {
   return { useRouter: () => router, usePathname: () => '/' };
 });
 
+const section = (href: string) => {
+  const found = NAV_ITEMS.find((item) => item.href === href);
+  if (!found) throw new Error('No such page');
+  return found;
+};
 const PASSWORD = 'violet anchor teaspoon glacier 9';
 let session: Session;
 let server: ReturnType<typeof fakeVault>;
@@ -53,7 +59,7 @@ const press = (name: string | RegExp) => user.click(screen.getByRole('button', {
 const dialog = async (name: string) => within(await screen.findByRole('dialog', { name }));
 
 it('saves a login, shows it, keeps the old password, and forgets all when locked', async () => {
-  await open(<SectionItems slug="logins" />);
+  await open(<SectionItems section={section('/logins')} />);
   await screen.findByText('No logins');
   await press('Add login');
   const form = await dialog('New login');
@@ -94,9 +100,9 @@ it('saves a login, shows it, keeps the old password, and forgets all when locked
 it('moves to the trash, restores, and asks before deleting for good', async () => {
   await open(
     <>
-      <SectionItems slug="items" />
+      <SectionItems section={section('/items')} />
       <section aria-label="Trash page">
-        <SectionItems slug="trash" />
+        <SectionItems section={section('/trash')} />
       </section>
     </>,
   );
@@ -128,7 +134,7 @@ it('creates a folder and files several items at once', async () => {
     <>
       <Folders />
       <section aria-label="All">
-        <SectionItems slug="logins" />
+        <SectionItems section={section('/logins')} />
       </section>
     </>,
   );
@@ -157,7 +163,7 @@ it('creates a folder and files several items at once', async () => {
 
 it('offers no way to save on a server that is closed', async () => {
   session = { ...session, vaultStorage: 'closed' };
-  await open(<SectionItems slug="logins" />);
+  await open(<SectionItems section={section('/logins')} />);
   await screen.findByText('No logins');
   expect(screen.getByText(/cannot be saved yet/)).toBeDefined();
   expect(screen.getByRole('button', { name: 'Add login' })).toHaveProperty('disabled', true);

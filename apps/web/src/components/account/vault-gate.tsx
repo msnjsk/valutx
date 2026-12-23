@@ -4,6 +4,7 @@ import type { Session } from '@vaultx/validation';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { openVault, passwordKeys } from '@/lib/keys';
+import { useSignOut } from '@/components/sign-out';
 import { useAction } from '@/lib/use-action';
 import { useVault } from '@/lib/vault';
 import { VaultDataProvider } from '@/lib/vault-data';
@@ -22,7 +23,11 @@ export function VaultGate({ children }: { children: ReactNode }) {
 
   if (status === 'unlocked') {
     return (
-      <VaultDataProvider vaultKey={state.vaultKey} keyVersion={state.session.vault.keyVersion}>
+      <VaultDataProvider
+        vaultKey={state.vaultKey}
+        vaultId={state.session.vault.id}
+        keyVersion={state.session.vault.keyVersion}
+      >
         <VaultHealthProvider>{children}</VaultHealthProvider>
       </VaultDataProvider>
     );
@@ -46,7 +51,8 @@ export function VaultGate({ children }: { children: ReactNode }) {
 
 /** Works without asking the server: the wrapped key opens only with the right password. */
 function Unlock({ session }: { session: Session }) {
-  const { open, signOut } = useVault();
+  const { open } = useVault();
+  const signingOut = useSignOut();
   const [password, setPassword] = useState('');
   const { busy, error, run } = useAction();
   const unlock = async () => {
@@ -62,9 +68,12 @@ function Unlock({ session }: { session: Session }) {
         busyText="Unlocking"
         onSubmit={() => void run(unlock)}
         secondary={
-          <Button variant="ghost" onClick={() => void run(signOut)}>
-            Sign out
-          </Button>
+          <>
+            <Button variant="ghost" disabled={signingOut.busy} onClick={signingOut.signOut}>
+              Sign out
+            </Button>
+            {signingOut.dialog}
+          </>
         }
       >
         <PasswordField

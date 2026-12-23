@@ -1,28 +1,25 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TooltipProvider } from '@vaultx/ui';
-import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VaultLink } from '@/lib/navigate';
+import { findPage } from '@/lib/navigation';
 import { CommandSearch } from './command-search';
-import { ServerStatus } from './server-status';
 import { SidebarNav } from './sidebar-nav';
+import { SyncStatus } from './sync-status';
 import { ThemeMenu } from './theme-menu';
 
-const push = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({
-  usePathname: () => '/logins',
-  useRouter: () => ({ push }),
-}));
+vi.mock('next/navigation', () => ({ usePathname: () => '/logins' }));
 
 const show = vi.hoisted(() => vi.fn());
 vi.mock('./vault/item-panel', () => ({ useItemPanel: () => ({ show }) }));
+const data = vi.hoisted((): Record<string, unknown> => ({}));
 vi.mock('@/lib/vault-data', () => {
   const content = { type: 'login', title: 'Ferry', values: {}, folderId: null, tagIds: [] };
   const item = { id: 'one', trashedAt: null, content };
   const gone = { id: 'two', trashedAt: '2026-01-01', content };
   const items = new Map([item, gone].map((entry) => [entry.id, entry]));
-  const data = { items, folders: new Map(), tags: new Map() };
+  Object.assign(data, { items, folders: new Map(), tags: new Map() });
   return { useVaultData: () => data };
 });
 
@@ -33,7 +30,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  push.mockReset();
   vi.unstubAllGlobals();
 });
 
@@ -73,7 +69,7 @@ describe('CommandSearch', () => {
     await user.type(screen.getByRole('combobox'), 'se');
     // "Secure notes", "Security centre", "Settings": move down once.
     await user.keyboard('{ArrowDown}{Enter}');
-    expect(push).toHaveBeenCalledExactlyOnceWith('/security');
+    expect(window.location.pathname).toBe('/security');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -99,36 +95,51 @@ describe('ThemeMenu', () => {
   });
 });
 
-describe('ServerStatus', () => {
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={new QueryClient()}>
-      <TooltipProvider>{children}</TooltipProvider>
-    </QueryClientProvider>
-  );
-
+describe('SyncStatus', () => {
+  const time = '2026-12-23T10:00:00.000Z';
   it.each([
-    [
-      'Online',
-      async () =>
-        Response.json({ status: 'ok', version: '1', checks: { database: 'up', redis: 'up' } }),
-    ],
-    [
-      'Degraded',
-      async () =>
-        Response.json(
-          { status: 'degraded', version: '1', checks: { database: 'down', redis: 'up' } },
-          { status: 503 },
-        ),
-    ],
-    [
-      'Offline',
-      async () => {
-        throw new TypeError('Failed to fetch');
-      },
-    ],
-  ])('shows %s', async (label, fetch) => {
-    vi.stubGlobal('fetch', fetch);
-    render(<ServerStatus />, { wrapper });
-    expect(await screen.findByRole('status', { name: `Server: ${label}` })).toBeDefined();
+    ['Synced', { status: 'ready', lastSyncedAt: time }],
+    ['Offline', { status: 'ready', stale: true, lastSyncedAt: time }],
+    ['Offline, 2 waiting', { status: 'ready', stale: true, pending: new Set(['a', 'b']) }],
+    ['Not synced', { status: 'ready', refused: 'vault_full', pending: new Set(['a']) }],
+    ['Connecting', { status: 'loading' }],
+  ])('shows %s and leads to the details', (label, state) => {
+    Object.assign(data, { stale: false, refused: null, pending: new Set(), ...state });
+    render(
+      <TooltipProvider>
+        <SyncStatus />
+      </TooltipProvider>,
+    );
+    const link = screen.getByRole('link', { name: `Sync: ${label}` });
+    expect(link.getAttribute('href')).toBe('/settings/sync');
+  });
+});
+
+describe('findPage', () => {
+  it.each([
+    ['/', 'Vault'],
+    ['/logins', 'Logins'],
+    ['/settings', 'Account settings'],
+    ['/settings/sync', 'Sync settings'],
+    ['/nothing', undefined],
+    ['/logins/more', undefined],
+    ['/settings/nothing', undefined],
+    ['/settings/sync/more', undefined],
+  ])('%s shows %s', (path, title) => {
+    expect(findPage(path)?.title).toBe(title);
+  });
+});
+
+describe('VaultLink', () => {
+  it('changes the address without asking the server, except for a new tab', () => {
+    const { rerender } = render(<VaultLink href="/logins">Go</VaultLink>);
+    const link = screen.getByRole('link');
+    expect(fireEvent.click(link)).toBe(false);
+    expect(window.location.pathname).toBe('/logins');
+    rerender(<VaultLink href="/trash">Go</VaultLink>);
+    link.addEventListener('click', (event) => event.preventDefault());
+    window.addEventListener('click', (event) => event.preventDefault(), { once: true });
+    fireEvent.click(link, { ctrlKey: true });
+    expect(window.location.pathname).toBe('/logins');
   });
 });

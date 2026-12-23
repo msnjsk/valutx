@@ -13,6 +13,8 @@ import {
   type WrappingKey,
 } from '@vaultx/crypto';
 import type { Credentials, KdfParameters, Session } from '@vaultx/validation';
+import { LocalError } from './errors';
+import { readSeen } from './offline-copy';
 import type { KdfReply, KdfRequest } from '@/workers/kdf.worker';
 
 export function toText(bytes: Uint8Array): string {
@@ -63,8 +65,12 @@ export const vaultKeyId = (session: Pick<Session, 'user' | 'vault'>): VaultKeyId
 });
 
 /** Fails with `decryption-failed` if the password was wrong. */
-export const openVault = (session: Session, wrappingKey: WrappingKey): Promise<VaultKey> =>
-  unwrapVaultKey(wrappingKey, vaultKeyId(session), toBytes(session.vault.wrappedVaultKey));
+export async function openVault(session: Session, wrappingKey: WrappingKey): Promise<VaultKey> {
+  // A key that was replaced must not come back (KEY_MANAGEMENT.md, section 6).
+  const seen = await readSeen(session.vault.id);
+  if (seen && session.vault.keyVersion < seen.keyVersion) throw new LocalError('old-key');
+  return unwrapVaultKey(wrappingKey, vaultKeyId(session), toBytes(session.vault.wrappedVaultKey));
+}
 
 async function newPassword(password: string) {
   const kdf = { ...KDF_PROFILES.standard };

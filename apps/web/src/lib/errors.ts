@@ -6,6 +6,9 @@ const LOCAL = {
   'too-long': 'This is too long to be saved. Shorten the notes or the custom fields.',
   'not-valid': 'Something in this form cannot be saved. Check the name and the fields.',
   'no-clipboard': 'The browser did not allow copying.',
+  unsent: 'Some changes are only on this device.',
+  'old-key':
+    'The server sent an older key for this vault than before. For your protection, the vault stays closed. Contact the administrator.',
 } as const;
 /** Found on this device, before anything was sent. */
 export class LocalError extends Error {
@@ -40,6 +43,10 @@ const CRYPTO: Record<CryptoErrorCode, string> = {
   unavailable:
     'This browser cannot run the encryption. Open VaultX with HTTPS in a current browser.',
 };
+
+/** For a code without its error. */
+export const errorCodeText = (code: string) =>
+  code in API ? API[code as AuthErrorCode] : 'The server did not accept the request.';
 
 /** Fixed texts only: an error must never show what was typed. */
 export function errorText(error: unknown): string {

@@ -15,6 +15,17 @@ import {
 } from 'react';
 import { api, onSignedOut } from './api';
 import { clearClipboard } from './clipboard';
+import { LocalError } from './errors';
+import {
+  closeCopies,
+  countPending,
+  deleteCopy,
+  isSignOutOwed,
+  rememberSession,
+  savedSession,
+  setSignOutOwed,
+} from './offline-copy';
+import { removeShell } from './shell';
 
 /** The vault key exists only in this state: not extractable, and gone after a reload. */
 export type VaultState =
@@ -27,7 +38,8 @@ interface Vault {
   /** After a sign-in, an unlock or a password change. */
   open(session: Session, vaultKey: VaultKey): void;
   lock(): void;
-  signOut(): Promise<void>;
+  /** Deletes the copy on this device as well. Refuses if changes are only here, unless told so. */
+  signOut(options?: { discard?: boolean }): Promise<void>;
   /** Reads the session again after a change of settings. The vault stays unlocked. */
   refresh(): Promise<void>;
 }
@@ -38,6 +50,7 @@ type TabMessage = 'lock' | 'signed-out';
 const CHANNEL = 'vaultx';
 const ACTIVITY = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
+const isSignedOut = (error: unknown) => error instanceof ApiError && error.code === 'not_signed_in';
 const locked = (state: VaultState): VaultState =>
   state.status === 'unlocked' ? { status: 'locked', session: state.session } : state;
 
@@ -48,17 +61,33 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
+      if (await isSignOutOwed()) {
+        await api.logout().catch((error: unknown) => {
+          if (!isSignedOut(error)) throw error;
+        });
+        await setSignOutOwed(false);
+      }
       const session = await api.session();
+      await rememberSession(session);
+      const { id, keyVersion } = session.vault;
       setState((current) =>
-        current.status === 'unlocked' && current.session.vault.id === session.vault.id
+        current.status === 'unlocked' &&
+        current.session.vault.id === id &&
+        current.session.vault.keyVersion === keyVersion
           ? { ...current, session }
           : { status: 'locked', session },
       );
     } catch (error) {
-      const ended = error instanceof ApiError && error.code === 'not_signed_in';
+      if (isSignedOut(error)) {
+        await closeCopies();
+        setState({ status: 'signed-out' });
+        return;
+      }
+      // Without the server, the copy on this device can still be opened.
+      const session = await savedSession();
       setState((current) => {
-        if (ended) return { status: 'signed-out' };
-        return current.status === 'loading' ? { status: 'unreachable' } : current;
+        if (current.status !== 'loading' && current.status !== 'unreachable') return current;
+        return session ? { status: 'locked', session } : { status: 'unreachable' };
       });
     }
   }, []);
@@ -74,7 +103,12 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh();
-    const stop = onSignedOut(() => forget(() => ({ status: 'signed-out' })));
+    const stop = onSignedOut(() => {
+      void closeCopies();
+      forget(() => ({ status: 'signed-out' }));
+    });
+    const onOnline = () => void refresh();
+    window.addEventListener('online', onOnline);
     const tabs = new BroadcastChannel(CHANNEL);
     channel.current = tabs;
     tabs.onmessage = ({ data }: MessageEvent<TabMessage>) => {
@@ -83,6 +117,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     };
     return () => {
       stop();
+      window.removeEventListener('online', onOnline);
       tabs.close();
     };
   }, [refresh, forget]);
@@ -92,20 +127,33 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     channel.current?.postMessage('lock' satisfies TabMessage);
   }, [forget]);
 
-  const signOut = useCallback(async () => {
-    // The keys go first, also when the server cannot be reached.
-    forget(locked);
-    channel.current?.postMessage('lock' satisfies TabMessage);
-    try {
-      await api.logout();
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.code !== 'not_signed_in') throw error;
-    }
-    forget(() => ({ status: 'signed-out' }));
-    channel.current?.postMessage('signed-out' satisfies TabMessage);
-  }, [forget]);
+  const vaultId = 'session' in state ? state.session.vault.id : undefined;
+  const signOut = useCallback(
+    async ({ discard = false } = {}) => {
+      if (vaultId && !discard && (await countPending(vaultId)) > 0) throw new LocalError('unsent');
+      // The keys and the copy go first, also when the server cannot be reached.
+      forget(locked);
+      channel.current?.postMessage('lock' satisfies TabMessage);
+      if (vaultId) await deleteCopy(vaultId).catch(() => undefined);
+      await removeShell();
+      let next: VaultState = { status: 'signed-out' };
+      try {
+        await api.logout();
+      } catch (error) {
+        if (!isSignedOut(error)) {
+          // The session cookie cannot be deleted from here. The server is told as soon as it answers.
+          await setSignOutOwed(true);
+          next = { status: 'unreachable' };
+        }
+      }
+      forget(() => next);
+      channel.current?.postMessage('signed-out' satisfies TabMessage);
+    },
+    [forget, vaultId],
+  );
 
   const open = useCallback((session: Session, vaultKey: VaultKey) => {
+    void rememberSession(session);
     setState({ status: 'unlocked', session, vaultKey });
   }, []);
 

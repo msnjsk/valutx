@@ -160,12 +160,6 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 export const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 export const ITEM_TYPE_NAV = types;
 
-/** Dashboard and settings have their own routes; the rest share /[section]. */
-export function findSection(slug: string): NavItem | undefined {
-  if (slug === 'settings') return undefined;
-  return NAV_ITEMS.find((item) => item.href === `/${slug}`);
-}
-
 export const SETTINGS_SECTIONS = [
   {
     slug: 'account',
@@ -207,3 +201,30 @@ export const SETTINGS_SECTIONS = [
   { slug: 'export', label: 'Data export', text: 'Create an encrypted backup of your vault.' },
   { slug: 'import', label: 'Data import', text: 'Import CSV files from another password manager.' },
 ] as const;
+
+export type VaultPageInfo = { title: string } & (
+  | { kind: 'dashboard' }
+  | { kind: 'section'; section: NavItem }
+  /** `isExact` is false for /settings, which shows the first section. */
+  | { kind: 'settings'; slug: (typeof SETTINGS_SECTIONS)[number]['slug']; isExact: boolean }
+);
+/** What an address of the vault shows. Undefined if there is no such page. */
+export function findPage(pathname: string): VaultPageInfo | undefined {
+  if (pathname === '/') return { kind: 'dashboard', title: 'Vault' };
+  const [, first, second, ...more] = pathname.split('/');
+  if (more.length > 0) return undefined;
+  if (first === 'settings') {
+    const slug = second ?? SETTINGS_SECTIONS[0].slug;
+    const section = SETTINGS_SECTIONS.find((entry) => entry.slug === slug);
+    return (
+      section && {
+        kind: 'settings',
+        title: `${section.label} settings`,
+        slug: section.slug,
+        isExact: second !== undefined,
+      }
+    );
+  }
+  const section = second === undefined && NAV_ITEMS.find(({ href }) => href === `/${first}`);
+  return section ? { kind: 'section', title: section.label, section } : undefined;
+}

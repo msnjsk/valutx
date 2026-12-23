@@ -7,11 +7,17 @@ import { api } from '@/lib/api';
 import { errorText } from '@/lib/errors';
 import { useAction } from '@/lib/use-action';
 import { useSession, useVault } from '@/lib/vault';
+import { useSignOut } from '@/components/sign-out';
 import { Form } from '@/components/account/form';
 import { Block } from './block';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const TYPE: Record<Device['type'], string> = {
+  WEB: 'Web browser',
+  BROWSER_EXTENSION: 'Browser extension',
+  MOBILE: 'Mobile app',
+};
 const DEVICES = ['account', 'devices'];
 
 const useDevices = () =>
@@ -28,7 +34,7 @@ export function DeviceSettings() {
   return (
     <Block
       title="Your devices"
-      text="Revoking a device signs it out at once, and it must sign in again as a new device. What it has already shown or copied cannot be taken back."
+      text="Revoking a device signs it out at once, and it must sign in again as a new device. A copy of the vault for offline use is deleted there as soon as it reaches the server, not before. What it has already shown or copied cannot be taken back."
     >
       <Status query={query} />
       <ul className="divide-y divide-line">
@@ -61,12 +67,16 @@ function DeviceRow({ device }: { device: Device }) {
         {current && <span className="font-normal text-good"> (this device)</span>}
       </p>
       <p className="text-ink-muted">
-        {[device.browser, device.os].filter(Boolean).join(', ') || 'Unknown browser'}
+        {TYPE[device.type]}: {[device.browser, device.os].filter(Boolean).join(', ') || 'unknown'}
         {device.sessions.length > 0 ? ', signed in' : ', signed out'}
         {device.trustedUntil && `, no code needed until ${time(device.trustedUntil)}`}
       </p>
       <p className="text-ink-muted">
-        Last active {time(device.lastActiveAt)}. Added {time(device.createdAt)}.
+        Last active {time(device.lastActiveAt)}.{' '}
+        {device.lastSyncedAt
+          ? `Last synced ${time(device.lastSyncedAt)}.`
+          : 'Never synced the vault.'}{' '}
+        Added {time(device.createdAt)}.
       </p>
       {mode === 'view' && (
         <div className="mt-2 flex gap-2">
@@ -135,6 +145,7 @@ const EVENTS: Record<AccountEvent, string> = {
 
 export function SessionSettings() {
   const { sessionId } = useSession();
+  const { signOut, dialog } = useSignOut();
   const queries = useQueryClient();
   const devices = useDevices();
   const activity = useQuery({
@@ -179,11 +190,25 @@ export function SessionSettings() {
             </li>
           ))}
         </ul>
-        {sessions.length > 1 && (
-          <Button disabled={busy} onClick={() => change(() => api.endOtherSessions())}>
-            End all other sessions
+        <div className="flex flex-wrap gap-2">
+          {sessions.length > 1 && (
+            <Button disabled={busy} onClick={() => change(() => api.endOtherSessions())}>
+              End all other sessions
+            </Button>
+          )}
+          <Button
+            disabled={busy}
+            onClick={() =>
+              change(async () => {
+                await api.endOtherSessions();
+                signOut();
+              })
+            }
+          >
+            Sign out everywhere
           </Button>
-        )}
+        </div>
+        {dialog}
       </Block>
       <Block title="Recent activity" text="The last 50 events. Older than 180 days are deleted.">
         <Status query={activity} />

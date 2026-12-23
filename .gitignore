@@ -14,4 +14,4 @@ infrastructure/nginx/certs/
 *.log
 .DS_Store
 .dev-mail/
-apps/web/public/kdf-worker.js
+apps/web/public/*.js

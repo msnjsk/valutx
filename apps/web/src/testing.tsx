@@ -113,6 +113,7 @@ export function fakeVault() {
       ({ id, expectedRevision }) => (records.get(id)?.revision ?? 0) !== expectedRevision,
     );
     if (outdated) return refuse(409, 'outdated');
+    const before = [...records];
     for (const entry of changes) {
       const { id, op } = entry;
       const old = records.get(id);
@@ -132,6 +133,20 @@ export function fakeVault() {
       } else if (old) {
         records.set(id, { ...old, ...base, ciphertext: null });
       }
+    }
+    // Like the server: nothing may point to something that is deleted.
+    const gone = (id: string | null) => id !== null && records.get(id)?.ciphertext === null;
+    const isLost = [...records.values()].some((record) =>
+      record.ciphertext === null || record.kind === 'tag'
+        ? false
+        : record.kind === 'folder'
+          ? gone(record.parentId)
+          : gone(record.folderId) || record.tagIds.some(gone),
+    );
+    if (isLost) {
+      records.clear();
+      for (const [id, record] of before) records.set(id, record);
+      return refuse(409, 'outdated');
     }
     return { json: { revision: state.revision } };
   };

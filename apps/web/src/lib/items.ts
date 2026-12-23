@@ -2,6 +2,7 @@
 import type { VaultItemType } from '@vaultx/shared-types';
 import { passwordFieldOf } from '@vaultx/validation';
 import { ITEM_TYPE_NAV } from './navigation';
+import { without } from './pending';
 import type { Edit, ItemDraft, VaultFolder, VaultItem, VaultSnapshot } from './vault-store';
 
 const LABELS: Record<VaultItemType, string> = {
@@ -28,8 +29,7 @@ export const emptyDraft = (type: VaultItemType, folderId: string | null = null):
   tagIds: [],
 });
 export function draftOf({ content }: VaultItem): ItemDraft {
-  const { type, title, favourite, values, notes, customFields, folderId, tagIds } = content;
-  return { type, title, favourite, values, notes, customFields, folderId, tagIds };
+  return without(content, 'schemaVersion', 'modifiedAt', 'passwordChangedAt');
 }
 
 /** Only web addresses become links. */
@@ -165,3 +165,19 @@ export function removeTag({ items }: VaultSnapshot, id: string): Edit[] {
     { op: 'purge-tag', id },
   ];
 }
+
+/** Items that exist twice because two devices changed them. The copy is the offline version. */
+export function conflictsOf(items: VaultSnapshot['items']) {
+  return [...items.values()]
+    .filter(({ content, trashedAt }) => content.conflictOf && !trashedAt)
+    .sort(SORTS.name.compare)
+    .map((copy) => ({ copy, original: items.get(copy.content.conflictOf ?? '') }));
+}
+const unmarked = (copy: VaultItem) => without(draftOf(copy), 'conflictOf');
+export const keepMine = (copy: VaultItem, original: VaultItem): Edit[] => [
+  changeItem(original, unmarked(copy)),
+  // Only if the user wants it back, the mark is not needed any more.
+  { op: 'trash-item', id: copy.id },
+];
+export const keepTheirs = (copy: VaultItem): Edit[] => [{ op: 'trash-item', id: copy.id }];
+export const keepBoth = (copy: VaultItem): Edit[] => [changeItem(copy, unmarked(copy))];

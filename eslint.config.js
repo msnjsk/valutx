@@ -29,7 +29,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/next-env.d.ts',
       'apps/api/src/generated/**',
-      'apps/web/public/kdf-worker.js',
+      'apps/web/public/*.js',
     ],
   },
   ...tseslint.configs.strict,

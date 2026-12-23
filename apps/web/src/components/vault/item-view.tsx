@@ -17,6 +17,7 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ADVICE } from '@/lib/advice';
 import { api } from '@/lib/api';
 import { draftOf, folderName, patchItem, typeLabel, webAddress } from '@/lib/items';
+import { without } from '@/lib/pending';
 import { useAction } from '@/lib/use-action';
 import { useVaultData } from '@/lib/vault-data';
 import { useVaultHealth } from '@/lib/vault-health';
@@ -49,7 +50,7 @@ export function ItemView({
   const duplicate = async () => {
     const id = crypto.randomUUID();
     const title = `${content.title.slice(0, 190)} (copy)`;
-    const copy = { ...draftOf(item), title, favourite: false };
+    const copy = { ...without(draftOf(item), 'conflictOf'), title, favourite: false };
     await store.save([{ op: 'put-item', id, basedOn: 0, content: copy }]);
     onShow(id);
   };

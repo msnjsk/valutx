@@ -12,7 +12,7 @@ export function contentSecurityPolicy(nonce: string, isDevelopment: boolean): st
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    // Only /kdf-worker.js exists. Its own response carries workerSecurityPolicy.
+    // Only /kdf-worker.js and /sw.js exist. Their responses carry their own policies.
     "worker-src 'self'",
     "connect-src 'self'",
     "manifest-src 'self'",
@@ -27,3 +27,6 @@ export function contentSecurityPolicy(nonce: string, isDevelopment: boolean): st
  * anything, so the password cannot leave it except as a message to the page.
  */
 export const workerSecurityPolicy = "default-src 'none'; script-src 'wasm-unsafe-eval'";
+
+/** Only for the service worker, which fetches the program from this server. */
+export const serviceWorkerPolicy = "default-src 'none'; connect-src 'self'";

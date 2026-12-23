@@ -1,9 +1,9 @@
 'use client';
 import { cn, Dialog, DialogContent, DialogTrigger } from '@vaultx/ui';
 import { type LucideIcon, Search } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { accountOf, searchItems, SORTS, typeIcon, typeLabel, websiteOf } from '@/lib/items';
+import { goTo } from '@/lib/navigate';
 import { NAV_ITEMS } from '@/lib/navigation';
 import { useVaultData } from '@/lib/vault-data';
 import { useItemPanel } from './vault/item-panel';
@@ -19,11 +19,11 @@ const MAX_ITEMS = 20;
 
 /** Opens with Ctrl/Cmd+K. Finds pages and items, both on this device only. */
 export function CommandSearch() {
-  const router = useRouter();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
+  const chosen = useRef<Result>(undefined);
   const needle = query.trim().toLowerCase();
   const { items, folders, tags } = useVaultData();
   const { show } = useItemPanel();
@@ -38,7 +38,7 @@ export function CommandSearch() {
         label,
         detail: '',
         icon,
-        open: () => router.push(href),
+        open: () => goTo(href),
       })),
       ...found.slice(0, MAX_ITEMS).map((item) => ({
         key: item.id,
@@ -48,7 +48,7 @@ export function CommandSearch() {
         open: () => show(item.id),
       })),
     ];
-  }, [needle, items, folders, tags, router, show]);
+  }, [needle, items, folders, tags, show]);
 
   function changeOpen(next: boolean) {
     setOpen(next);
@@ -68,8 +68,18 @@ export function CommandSearch() {
   }, []);
 
   function go(result: Result) {
+    chosen.current = result;
     changeOpen(false);
-    result.open();
+  }
+
+  /**
+   * Closing gives the focus back to the button. An item panel that is open by then takes that for a
+   * click beside it and closes, so the result opens afterwards.
+   */
+  function afterClose() {
+    const result = chosen.current;
+    chosen.current = undefined;
+    if (result) queueMicrotask(result.open);
   }
 
   function onInputKeyDown(event: KeyboardEvent) {
@@ -93,7 +103,7 @@ export function CommandSearch() {
         <span className="hidden sm:inline">Search</span>
         <kbd className="ml-auto hidden font-mono text-xs sm:inline">Ctrl K</kbd>
       </DialogTrigger>
-      <DialogContent label="Search">
+      <DialogContent label="Search" onCloseAutoFocus={afterClose}>
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           <Search aria-hidden className="size-4 text-ink-muted" />
           <input

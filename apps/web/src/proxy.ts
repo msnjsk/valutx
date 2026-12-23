@@ -20,5 +20,5 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ['/((?!api/|_next/static|_next/image|icon.svg|kdf-worker.js).*)'],
+  matcher: ['/((?!api/|_next/static|_next/image|icon.svg|kdf-worker.js|sw.js).*)'],
 };

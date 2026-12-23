@@ -1,7 +1,7 @@
 'use client';
 import { cn, Logo } from '@vaultx/ui';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { VaultLink } from '@/lib/navigate';
 import { NAV_GROUPS } from '@/lib/navigation';
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -11,14 +11,14 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <nav aria-label="Main" className="px-3 pb-6">
-      <Link
+      <VaultLink
         href="/"
         onClick={() => onNavigate?.()}
         className="mb-2 flex h-14 items-center gap-2.5 rounded-md px-2 text-base font-semibold tracking-tight"
       >
         <Logo />
         VaultX
-      </Link>
+      </VaultLink>
       {NAV_GROUPS.map((group, index) => (
         <ul
           key={group.label}
@@ -29,7 +29,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             const active = isActive(href);
             return (
               <li key={href}>
-                <Link
+                <VaultLink
                   href={href}
                   onClick={() => onNavigate?.()}
                   aria-current={active ? 'page' : undefined}
@@ -41,7 +41,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   <Icon aria-hidden className="size-4 shrink-0" />
                   {label}
-                </Link>
+                </VaultLink>
               </li>
             );
           })}
