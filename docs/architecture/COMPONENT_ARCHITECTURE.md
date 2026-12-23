@@ -4,30 +4,32 @@
 
 ```mermaid
 flowchart TD
-  web[apps/web] --> client[api-client] & ui & types[shared-types]
+  web[apps/web] --> client[api-client] & ui & crypto & validation & types[shared-types]
   ext[apps/browser-extension] --> ui & crypto
-  api[apps/api] --> types
-  api -. tests .-> validation
+  api[apps/api] --> types & validation & crypto
   client --> validation & types
   validation --> types
   gen[password-generator]
 ```
 
-Web will also use `crypto` and `password-generator` from Phase 4. `apps/api` must not depend on
-`crypto`: the server has nothing to decrypt.
+Web will also use `password-generator` from Phase 4. The API uses `@vaultx/crypto/server` to check
+authentication keys, for tokens and for the second factor. It has no key that opens a vault.
 
 ## API (`apps/api`)
 
-| Path                 | Content                                   |
-| -------------------- | ----------------------------------------- |
-| `src/main.ts`        | Starts the process                        |
-| `src/app.setup.ts`   | HTTP configuration, shared with the tests |
-| `src/config`         | Environment schema                        |
-| `src/common`         | Logger, error filter                      |
-| `src/infrastructure` | PostgreSQL and Redis clients              |
-| `src/health`         | `GET /api/v1/health/live` and `/ready`    |
+| Path                 | Content                                                 |
+| -------------------- | ------------------------------------------------------- |
+| `src/main.ts`        | Starts the process                                      |
+| `src/app.setup.ts`   | HTTP configuration, shared with the tests               |
+| `src/config`         | Environment schema                                      |
+| `src/common`         | Logger, errors, `Origin` check                          |
+| `src/auth`           | Registration, sign-in, sessions, limits                 |
+| `src/account`        | Password, second factor, recovery key, devices, cleanup |
+| `src/mail`           | Mails and their texts                                   |
+| `src/infrastructure` | PostgreSQL and Redis clients, rate limiter              |
+| `src/health`         | `GET /api/v1/health/live` and `/ready`                  |
 
-Each later module (`auth`, `vault`, `sharing` and so on) gets its own folder with a controller,
+Each later module (`vault`, `sharing` and so on) gets its own folder with a controller,
 service and tests. Modules are added when they are implemented; there are no empty stubs.
 
 ## Web (`apps/web`)
@@ -38,8 +40,12 @@ service and tests. Modules are added when they are implemented; there are no emp
 - `src/components` holds the shell. Components are server components unless they need state.
 - Vault data will exist only in client components and only in memory. The TanStack Query cache must
   not be persisted.
-- Zustand, React Hook Form and Zod forms are part of the chosen stack and are added with the first
-  feature that needs them (Phases 3 and 4).
+- `src/workers/kdf.worker.ts` derives the keys. `scripts/build-worker.mjs` bundles it to
+  `public/kdf-worker.js`, which has its own policy.
+- `src/lib/vault.tsx` holds the session and the vault key in React state. `VaultGate` shows vault pages only
+  while it is unlocked. Locking and signing out reach the other tabs.
+- Zustand and React Hook Form are part of the chosen stack and are added with the first feature that needs
+  them. The account forms are small and use React state.
 
 ### Design system (`packages/ui`)
 

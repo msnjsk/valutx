@@ -21,14 +21,23 @@ A box is ticked only when a named test or a dated review proves it. An intention
 - [ ] Argon2id is measured on a low-end phone and an old laptop
 - [x] The library version is pinned, and its integrity hash is in the lock file
 
+## Phase 3: accounts and sign-in
+
+- [x] Limits, sessions, second factor, devices and cross-user access: `apps/api/test/auth.test.ts`,
+      `apps/api/test/account.test.ts`
+- [x] The password does not leave the browser: `apps/web/src/components/account/account.test.tsx`
+- [x] The whole journey was done by hand in Chromium, on 2026-12-23
+- [ ] Tested with a real mail server and a real certificate
+- [ ] Firefox and Safari
+
 ## Gate C: before vault data is stored (Phase 4)
 
 - [ ] A person who did not write the design has reviewed it; name and date are recorded here
-- [ ] The open decisions D10 and D11 are decided
+- [ ] The open decision D10 is decided (D11 was decided on 2026-12-23)
 - [ ] The findings of that review are closed or accepted in the threat model
 - [ ] Marker secrets do not appear in the traffic, database, logs or browser storage of a full session
 - [ ] A client refuses changed KDF parameters, swapped records and old formats from a hostile test server
-- [ ] The warning about lost passwords is shown at registration
+- [x] The warning about lost passwords is shown at registration, and must be confirmed: `account.test.tsx`
 
 ## Gate D: before real secrets are stored (Phase 9)
 

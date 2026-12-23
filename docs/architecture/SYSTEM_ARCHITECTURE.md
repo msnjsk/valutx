@@ -1,7 +1,7 @@
 # System architecture
 
-Status: Phase 1. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
-design that later phases implement, and may change after the Phase 2 security review.
+Status: Phase 3. Sections marked **Built** exist and are tested. Sections marked **Planned** are the
+design that later phases implement, and may change after the security review.
 
 ## 1. Goals, in order
 
@@ -62,7 +62,8 @@ compromised server can deliver code that steals the master password. See threat 
 
 ## 4. Runtime topology
 
-**Built.** `docker-compose.yml` runs six containers on three networks.
+**Built.** `docker-compose.yml` runs six containers on three networks, and a seventh, `mail-relay`, when
+mail is set up.
 
 ```mermaid
 flowchart LR
@@ -82,19 +83,20 @@ flowchart LR
   nginx -->|/api| api
   nginx -->|/| web
   api --> pg & redis
+  api -->|"TLS inside"| relay["mail-relay"]
+  relay --> smtp(("Mail server"))
   migrate -->|"owner role"| pg
 ```
 
 - Only nginx publishes a port.
 - `edge` and `data` are internal, so a compromised app container cannot call out. This also limits
-  SSRF. Features that need outside access (email, breach checks if proxied) will get their own
-  narrow route.
+  SSRF. Mail has one narrow route: the relay passes connections to the configured mail server only.
 - Migrations run in a separate container as the schema owner. The API uses the role `vaultx_app`,
   which can change rows and cannot change the schema.
 
 ## 5. Main flows
 
-### 5.1 Sign in and unlock (Planned, Phases 2 and 3)
+### 5.1 Sign in and unlock (Built)
 
 ```mermaid
 sequenceDiagram
@@ -104,7 +106,7 @@ sequenceDiagram
   U->>C: email, master password
   C->>S: email
   S-->>C: KDF salt and parameters
-  Note over C: Refuse parameters below the built-in minimum
+  Note over C: Refuse parameters that are not in the built-in list
   Note over C: master key = Argon2id(password, salt)<br/>authentication key, wrapping key = HKDF(master key)
   C->>S: authentication key
   Note over S: Compare with the Argon2id verifier,<br/>check the second factor, rate limit
@@ -168,33 +170,33 @@ The result depends only on the server order, not on device clocks.
 
 ## 7. Cross-cutting concerns
 
-| Concern          | State                                                                                            |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| Configuration    | **Built.** Zod checks the environment at start. Errors name the variable, never the value        |
-| Errors           | **Built.** One shape: `{ error: { code, message, requestId } }`. Text comes from the status code |
-| Logging          | **Built.** JSON with id, method, path, status, duration                                          |
-| Rate limiting    | **Partly built.** Global limit, counted per process. Must move to Redis before login exists      |
-| Security headers | **Built.** Strict CSP with nonce for pages, `default-src 'none'` for the API                     |
-| API version      | **Built.** Prefix `/api/v1`. A breaking change gets `/api/v2`                                    |
-| Background jobs  | **Planned.** BullMQ, first needed for email in Phase 3                                           |
-| CSRF             | **Planned, Phase 3.** `SameSite=Strict` plus an `Origin` check on every unsafe method            |
+| Concern          | State                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Configuration    | **Built.** Zod checks the environment at start. Errors name the variable, never the value                                     |
+| Errors           | **Built.** One shape: `{ error: { code, message, requestId } }`. Text comes from the status code                              |
+| Logging          | **Built.** JSON with id, method, path, status, duration                                                                       |
+| Rate limiting    | **Built.** Counted in Redis. Limits for sign-in refuse when Redis is down                                                     |
+| Security headers | **Built.** Strict CSP with nonce for pages, `default-src 'none'` for the API                                                  |
+| API version      | **Built.** Prefix `/api/v1`. A breaking change gets `/api/v2`                                                                 |
+| Background jobs  | **Built.** An hourly cleanup inside the API. No BullMQ: mails are sent directly, once, and a lost mail can be requested again |
+| CSRF             | **Built.** `SameSite=Strict` and a check of the `Origin` header on every unsafe method                                        |
 
 ## 8. Capacity
 
-The target is up to a few hundred users on one server. There is one API process. Running several is
-possible once the rate limits are in Redis, because the API holds no other state. PostgreSQL
+The target is up to a few hundred users on one server. There is one API process. The API holds no
+state of its own, so several can run. PostgreSQL
 availability relies on backups, not on replication.
 
 ## 9. Phase plan
 
-| Phase             | Result                                                    | Gate to the next phase              |
-| ----------------- | --------------------------------------------------------- | ----------------------------------- |
-| 1 Foundation      | This repository                                           | All apps start                      |
-| 2 Cryptography    | `packages/crypto`, protocol specification, test vectors   | **Security review of the design**   |
-| 3 Authentication  | Accounts, sessions, second factor, devices                | Security tests pass                 |
-| 4 Vault           | Items, folders, generator, history, trash                 |                                     |
-| 5 Security centre | Password health, breach check                             |                                     |
-| 6 Synchronisation | Offline access, conflicts                                 |                                     |
-| 7 Extension       | Autofill and capture                                      | Origin-matching review              |
-| 8 Advanced        | Sharing, attachments, import and export, emergency access |                                     |
-| 9 Production      | Independent review, penetration test                      | Only now may real secrets be stored |
+| Phase             | Result                                                                                   | Gate to the next phase              |
+| ----------------- | ---------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1 Foundation      | This repository                                                                          | All apps start                      |
+| 2 Cryptography    | `packages/crypto`, protocol specification, test vectors                                  | **Security review of the design**   |
+| 3 Authentication  | Accounts, sessions, second factor, devices                                               | Security tests pass                 |
+| 4 Vault           | Items, folders, generator, history, trash. Needs the design review before it stores data |                                     |
+| 5 Security centre | Password health, breach check                                                            |                                     |
+| 6 Synchronisation | Offline access, conflicts                                                                |                                     |
+| 7 Extension       | Autofill and capture                                                                     | Origin-matching review              |
+| 8 Advanced        | Sharing, attachments, import and export, emergency access                                |                                     |
+| 9 Production      | Independent review, penetration test                                                     | Only now may real secrets be stored |

@@ -2,9 +2,8 @@
 
 A self-hosted password manager, designed so that the server stores only data it cannot read.
 
-> **Early build (Phase 2). Do not store real passwords.** Encryption exists as a separate, tested package
-> that nobody independent has reviewed. Accounts and vault storage are not implemented, so nothing can
-> be saved.
+> **Early build (Phase 3). Do not store real passwords.** Accounts work, but nobody independent has
+> reviewed the encryption. Vault storage is not implemented, so no passwords can be saved.
 
 ## Start
 
@@ -20,10 +19,12 @@ Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
 ## What exists
 
 - Web app: design system, navigation, light and dark theme, strict Content Security Policy
-- API: configuration, logging, error handling, rate limit, health checks, OpenAPI
-- Database schema with 22 models, a restricted application role, and tests of the constraints
+- Accounts: registration with email confirmation, sign-in, second factor, recovery key, devices, sessions,
+  auto-lock. The master password stays in the browser
+- API: configuration, logging, error handling, rate limits, health checks, OpenAPI
+- Database schema with 23 models, a restricted application role, and tests of the constraints
 - Browser extension shell: popup and service worker, no permissions
-- Encryption package with test vectors (not used by the apps yet)
+- Encryption package with test vectors, used for accounts
 - Password generation library (not connected to the interface yet)
 - Docker images and Compose files with nginx, optional TLS, backup and restore
 
@@ -36,6 +37,8 @@ Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
 | Threats and cryptographic decisions | [THREAT_MODEL.md](docs/security/THREAT_MODEL.md)                         |
 | Encryption specification            | [ENCRYPTION_ARCHITECTURE.md](docs/security/ENCRYPTION_ARCHITECTURE.md)   |
 | Keys, password change, rotation     | [KEY_MANAGEMENT.md](docs/security/KEY_MANAGEMENT.md)                     |
+| Accounts and sign-in                | [AUTHENTICATION.md](docs/security/AUTHENTICATION.md)                     |
+| Passkeys (proposal)                 | [PASSKEY_ARCHITECTURE.md](docs/security/PASSKEY_ARCHITECTURE.md)         |
 | Recovery                            | [RECOVERY_MODEL.md](docs/security/RECOVERY_MODEL.md)                     |
 | Brief for the independent review    | [REVIEW_BRIEF.md](docs/security/REVIEW_BRIEF.md)                         |
 | Security gates                      | [SECURITY_CHECKLIST.md](docs/security/SECURITY_CHECKLIST.md)             |

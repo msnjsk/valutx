@@ -192,6 +192,18 @@ describe('registration', () => {
   });
 });
 
+it('reads a link that is opened in a tab with this page, and clears the address', async () => {
+  stubServer({
+    'GET /auth/session': () => refuse(401, 'not_signed_in'),
+    'POST /auth/register/check': () => refuse(400, 'link_invalid'),
+  });
+  render(<RegisterFlow />, { wrapper });
+  await screen.findByRole('button', { name: 'Send link' });
+  window.location.hash = '#token=abc';
+  expect((await screen.findByRole('alert')).textContent).toMatch(/link has expired/);
+  expect(window.location.hash).toBe('');
+});
+
 it('gives no field a name, so nothing typed can be sent by a form without its script', () => {
   stubServer({ 'GET /auth/session': () => refuse(401, 'not_signed_in') });
   for (const Screen of [LoginForm, RegisterFlow, RecoverFlow]) {

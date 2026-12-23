@@ -1,8 +1,9 @@
 # Docker deployment
 
-> This is a foundation build without encryption. Deploy it to test the installation only.
+> This build has accounts and no vault storage, and nobody independent has reviewed it. Deploy it to test
+> the installation only.
 
-Needs Docker Engine with Compose 2.24 or later, and Node.js 22 to create `.env`.
+Needs Docker Engine with Compose 2.24 or later, and Node.js 24 to create `.env`.
 
 ## Local evaluation
 
@@ -11,7 +12,7 @@ node scripts/init-env.mjs
 docker compose up -d --build --wait
 ```
 
-Open <http://localhost:8080>. This stack is separate from the development stack
+Open <http://127.0.0.1:8080>, not `localhost`: the API accepts only this address. This stack is separate from the development stack
 (`docker-compose.dev.yml`) and has its own database.
 
 ## Ubuntu server with TLS
@@ -21,13 +22,16 @@ Open <http://localhost:8080>. This stack is separate from the development stack
 3. Put `fullchain.pem` and `privkey.pem` into `infrastructure/nginx/certs/`. With Let's Encrypt, get
    them with `certbot certonly --standalone -d <domain>` before nginx starts, and copy them there
    from a deploy hook that ends with `docker compose exec nginx nginx -s reload`.
-4. Add this line to `.env`, so that every `docker compose` command and the scripts use both files:
+4. Set up mail (next section). Nobody can register without it.
+5. Add these lines to `.env`, so that every `docker compose` command and the scripts use both files and
+   the mail relay:
 
    ```sh
    COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+   COMPOSE_PROFILES=mail
    ```
 
-5. Start it:
+6. Start it:
 
    ```sh
    docker compose up -d --build --wait
@@ -39,7 +43,25 @@ HSTS covers subdomains for two years. Remove `includeSubDomains` in
 
 The overlay also publishes nothing on port 8080.
 
+## Mail
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env`. The connection must use
+TLS: port 465 directly, any other port with STARTTLS. VaultX refuses to send without it. The API reaches the
+mail server through `mail-relay`, a container that passes the encrypted connection on and can reach no
+other address.
+
+After your own accounts exist, `REGISTRATION_ENABLED=false` stops new ones.
+
+## Secrets to keep
+
+Keep a copy of `AUTH_SECRET` and `TOTP_ENCRYPTION_KEY` from `.env` outside the server, apart from the database
+backups. Without `TOTP_ENCRYPTION_KEY`, users with a second factor need their recovery codes after a restore.
+Changing `AUTH_SECRET` does no harm to accounts, but makes it possible to notice which addresses are unknown.
+
 ## Upgrade
+
+After an update that adds settings, run `node scripts/init-env.mjs` again. It adds missing ones to `.env` and
+changes nothing else.
 
 ```sh
 infrastructure/scripts/backup.sh

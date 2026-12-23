@@ -1,8 +1,8 @@
 # Encryption specification, version 1
 
 Status: **approved by the owner on 2026-12-23, not independently reviewed.** Sections 3, 4 and 6 are
-implemented in `packages/crypto`. The record content of section 5 follows in Phase 4, and the worker
-inside the web app (section 7) in Phase 3. No app uses the package for data yet. The words "must" and
+implemented in `packages/crypto`, and the web app and the API use them for accounts (section 13). The
+record content of section 5 follows in Phase 4. The words "must" and
 "must not" are requirements. VaultX must not be called zero-knowledge until an independent review has
 confirmed the design and the implementation.
 
@@ -117,15 +117,16 @@ context = u8(length of purpose) || purpose in ASCII
        || scopeId (16 bytes) || recordId (16 bytes) || keyVersion (u32, big endian)
 ```
 
-| Purpose               | Input key             | `scopeId` | `recordId`    | Padded |
-| --------------------- | --------------------- | --------- | ------------- | ------ |
-| `vault-key`           | Wrapping key          | User      | Vault         | No     |
-| `recovery-vault-key`  | Recovery wrapping key | User      | Vault         | No     |
-| `vault-item`          | Vault key             | Vault     | Item          | Yes    |
-| `folder`, `tag`       | Vault key             | Vault     | Folder or tag | Yes    |
-| `password-history`    | Vault key             | Vault     | History entry | Yes    |
-| `attachment-key`      | Vault key             | Vault     | Attachment    | No     |
-| `attachment-metadata` | Vault key             | Vault     | Attachment    | Yes    |
+| Purpose               | Input key                  | `scopeId` | `recordId`    | Padded |
+| --------------------- | -------------------------- | --------- | ------------- | ------ |
+| `vault-key`           | Wrapping key               | User      | Vault         | No     |
+| `recovery-vault-key`  | Recovery wrapping key      | User      | Vault         | No     |
+| `vault-item`          | Vault key                  | Vault     | Item          | Yes    |
+| `folder`, `tag`       | Vault key                  | Vault     | Folder or tag | Yes    |
+| `password-history`    | Vault key                  | Vault     | History entry | Yes    |
+| `attachment-key`      | Vault key                  | Vault     | Attachment    | No     |
+| `attachment-metadata` | Vault key                  | Vault     | Attachment    | Yes    |
+| `totp-secret`         | **Server** key, section 13 | User      | User          | Yes    |
 
 `keyVersion` is the version of the vault key that is used, or that is inside the envelope for the two
 wrapping purposes. `recovery-vault-key` is new. `private-key`, `attachment-chunk`, `share-payload` and
@@ -199,8 +200,8 @@ HTTP response, so **only the response of the worker script gets it and the polic
 as it is**. Tested on 2026-12-23 in Chromium 156 with the
 built package: a worker with the keyword gave the results of the test vectors; the page, and a worker
 without the keyword, stopped with an error. Firefox and Safari are not tested yet. The page policy
-has no `worker-src`, so workers fall back to `script-src`; the implementation has to add an explicit
-`worker-src 'self'`.
+has `worker-src 'self'`. The worker is one bundled file, `/kdf-worker.js`, whose own policy is
+`default-src 'none'; script-src 'wasm-unsafe-eval'`, so it cannot make requests.
 
 If WebAssembly is not available, VaultX must show an error and must not use a slower implementation.
 The package checks this before it loads libsodium. The ES module build of 0.8.4 contains no plain
@@ -270,7 +271,8 @@ of section 3.
 4. Is D5 acceptable for a first release, given that a server can hide or roll back items?
 5. Is one vault key for all records, with derived keys per envelope, better here than random item keys?
 6. After a rotation a server can return the old wrapped key (T27). Is the proposal in D10 sufficient?
-7. Should the authentication key be tied to the server (T28, D11)?
+7. The authentication key is not tied to the server (T28). The owner accepted this in D11. Do you agree?
+8. Is the server cryptography of section 13 sound?
 
 ## 12. Sources
 
@@ -286,3 +288,19 @@ of section 3.
 - [Scarlata and others, Zero Knowledge (About) Encryption](https://www.usenix.org/conference/usenixsecurity26/presentation/scarlata)
 - [Libsodium assessment, 2017](https://www.privateinternetaccess.com/blog/libsodium-v1-0-12-and-v1-0-13-security-assessment/)
 - [Draft: modern algorithms in Web Crypto](https://wicg.github.io/webcrypto-modern-algos/)
+
+## 13. Cryptography on the server
+
+`@vaultx/crypto/server` runs only in the API. None of it can open a vault.
+
+| Purpose                                                                      | Method                                                                                                                |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Verifier of the authentication key                                           | Argon2id of Node.js, 19 MiB, 2 passes, 1 lane, 16-byte salt. The input is already the output of the client's Argon2id |
+| Session, device and link tokens; recovery codes; recovery authentication key | SHA-256. Only for secrets with at least 80 random bits, never for something a person chose                            |
+| Salt of an unknown address                                                   | HMAC-SHA-256 with `AUTH_SECRET`, 16 bytes                                                                             |
+| Names of the counters in Redis                                               | HMAC-SHA-256 with `AUTH_SECRET` and another label                                                                     |
+| TOTP                                                                         | RFC 6238 with HMAC-SHA-1, checked with the vectors of the RFC                                                         |
+| TOTP secret at rest                                                          | Envelope of section 4, purpose `totp-secret`, scope and record id are the user id, key `TOTP_ENCRYPTION_KEY`          |
+
+All comparisons of secrets take constant time. For an unknown address the server does the same Argon2id
+work. `node:crypto` contains Argon2id since Node.js 24.7, so no further library is needed.

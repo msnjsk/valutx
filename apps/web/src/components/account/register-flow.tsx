@@ -28,20 +28,24 @@ export function RegisterFlow() {
   const [step, setStep] = useState<Step>({ name: 'loading' });
 
   useEffect(() => {
-    const token = /^#token=([\w-]+)$/.exec(window.location.hash)?.[1];
-    // Out of the address bar and the history at once.
-    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
-    if (!token) {
-      // React runs effects twice in development; the first run has read the token already.
-      setStep((step) => (step.name === 'loading' ? { name: 'email' } : step));
-      return;
-    }
-    api
-      .checkRegistration(token)
-      .then((email) => setStep({ name: 'password', email, token }))
-      .catch((error: unknown) => {
-        setStep({ name: 'email', problem: errorText(error) });
-      });
+    const read = () => {
+      const token = /^#token=([\w-]+)$/.exec(window.location.hash)?.[1];
+      // Out of the address bar and the history at once.
+      if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
+      if (!token) {
+        // React runs effects twice in development; the first run has read the token already.
+        setStep((step) => (step.name === 'loading' ? { name: 'email' } : step));
+        return;
+      }
+      api
+        .checkRegistration(token)
+        .then((email) => setStep({ name: 'password', email, token }))
+        .catch((error: unknown) => setStep({ name: 'email', problem: errorText(error) }));
+    };
+    read();
+    // The link was opened in a tab that already shows this page.
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
   }, []);
 
   if (step.name === 'loading') return <AccountCard title="Create account" />;

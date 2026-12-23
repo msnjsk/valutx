@@ -1,7 +1,7 @@
 # Key management
 
-Status: **approved by the owner on 2026-12-23, not independently reviewed.** The key operations exist in
-`packages/crypto`. The flows with the server follow from Phase 3 on. The formats are in
+Status: **approved by the owner on 2026-12-23, not independently reviewed.** Sections 2 to 5 are
+built. Rotation (section 6) follows with the stored items. The formats are in
 [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md).
 
 ## 1. Keys
@@ -15,7 +15,7 @@ Status: **approved by the owner on 2026-12-23, not independently reviewed.** The
 | Envelope key        | HKDF of the vault key       | Client memory, during one operation      | Never                              | After the operation          |
 | File key            | Random, 32 bytes            | Client memory, while a file is processed | Only wrapped                       | With the file                |
 | Recovery key        | Random, 20 bytes            | Paper or another place the user chooses  | Never                              | Replaced or removed          |
-| TOTP encryption key | Random, set by the operator | Server environment                       | Yes. **Not part of the vault**     | Rotated by the operator      |
+| TOTP encryption key | Random, set by the operator | Server environment                       | Yes. **Not part of the vault**     | Cannot be rotated yet        |
 
 Keys are never written to disk, `localStorage`, `IndexedDB`, a URL or a log.
 
@@ -83,10 +83,9 @@ changed at the websites.
 
 The client must not start a rotation, or accept a new vault key, because a server asks for it.
 
-## 7. Schema changes that this design needs
+## 7. Schema changes that this design needed
 
-Found while checking the design against the Phase 1 schema. They belong to the phase that uses them,
-each with a migration.
+Done in Phase 3, migration `20261223120000_accounts`. An account has exactly one vault.
 
 | Phase | Change                                                                          | Reason                                                              |
 | ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |

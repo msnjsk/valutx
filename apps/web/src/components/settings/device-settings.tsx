@@ -166,7 +166,7 @@ export function SessionSettings() {
                 </p>
               </div>
               {id === sessionId ? (
-                <span className="text-good">This session</span>
+                <span className="shrink-0 text-good">This session</span>
               ) : (
                 <Button
                   disabled={busy}

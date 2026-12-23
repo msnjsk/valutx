@@ -18,13 +18,17 @@ the same author, so it can show slips in the code but not errors in the design.
 
 | In scope                          | Where                                                       | Lines |
 | --------------------------------- | ----------------------------------------------------------- | ----- |
-| Protocol                          | [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)    | 290   |
+| Protocol                          | [ENCRYPTION_ARCHITECTURE.md](ENCRYPTION_ARCHITECTURE.md)    | 310   |
 | Password change, rotation, unlock | [KEY_MANAGEMENT.md](KEY_MANAGEMENT.md)                      | 100   |
 | Recovery key                      | [RECOVERY_MODEL.md](RECOVERY_MODEL.md), sections 1, 2 and 4 | 60    |
-| Threats and decisions             | [THREAT_MODEL.md](THREAT_MODEL.md)                          | 140   |
-| Code, without tests               | `packages/crypto/src`                                       | 730   |
+| Threats and decisions             | [THREAT_MODEL.md](THREAT_MODEL.md)                          | 145   |
+| Accounts and sign-in              | [AUTHENTICATION.md](AUTHENTICATION.md)                      | 110   |
+| Code, without tests               | `packages/crypto/src`                                       | 910   |
 
-Not in scope, because it does not exist: sign-in on the server, storage and sync, sharing, emergency
+Accounts were added after the first version of this brief. Their code is in `apps/api/src/auth` and
+`apps/api/src/account`; looking at it is welcome and not needed for the question above.
+
+Not in scope, because it does not exist: storage and sync of items, sharing, emergency
 contacts, attachments, autofill. The review of the finished product is a separate step before release
 (Gate D in the [checklist](SECURITY_CHECKLIST.md)).
 
@@ -48,7 +52,7 @@ client code (threat T2 is accepted for the web app) and not the master password.
 
 ## 4. Questions
 
-The first seven are explained in section 11 of the specification.
+The first eight are explained in section 11 of the specification.
 
 1. Is the envelope sound? It is **adapted** from the committing suites of the AWS Encryption SDK. The
    main change is the context in the HKDF info. This is the most important question.
@@ -58,8 +62,10 @@ The first seven are explained in section 11 of the specification.
 5. Is one vault key with a derived key per envelope better here than random item keys?
 6. Known weakness T27: after a rotation, a server can return the old wrapped vault key. If the password
    stayed the same, the client accepts it. Is the proposal in D10 sufficient?
-7. Known weakness T28: the authentication key is not tied to a server. Should it be (D11)?
-8. Is anything missing in the threat model?
+7. Known weakness T28: the authentication key is not tied to a server. The owner accepted this (D11).
+   Do you agree?
+8. Is the server cryptography sound (specification, section 13)?
+9. Is anything missing in the threat model?
 
 ## 5. Known limits
 
@@ -73,7 +79,7 @@ The first seven are explained in section 11 of the specification.
 
 ## 6. Running the tests
 
-Needs Node.js 22.18 or later (24.7 or later for the vector generator) and pnpm 10. In the root of the
+Needs Node.js 24.7 or later and pnpm 10. In the root of the
 archive:
 
 ```sh

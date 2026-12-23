@@ -66,6 +66,17 @@ services:
       # Exactly one proxy, nginx, sits in front.
       TRUST_PROXY_HOPS: '1'
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+      # Not from .env, where it names the development server.
+      WEB_ORIGIN: http://127.0.0.1:8080
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+      AUTH_SECRET: ${AUTH_SECRET:?run node scripts/init-env.mjs}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?run node scripts/init-env.mjs}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_CONNECT_HOST: mail-relay
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -73,6 +84,26 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
+
+  # Only started with COMPOSE_PROFILES=mail. Without mail nobody can register.
+  mail-relay:
+    <<: *hardening
+    image: nginx:1.27-alpine
+    profiles: [mail]
+    environment:
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+    volumes:
+      - ./infrastructure/nginx/mail-relay.conf.template:/mail-relay.conf.template:ro
+    entrypoint: ['sh', '-c']
+    command:
+      - >-
+        test -n "$$SMTP_HOST" &&
+        envsubst '$$SMTP_HOST $$SMTP_PORT' < /mail-relay.conf.template > /tmp/nginx.conf &&
+        exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx]
+    networks: [edge, public]
 
   web:
     <<: *hardening

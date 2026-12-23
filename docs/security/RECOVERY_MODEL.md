@@ -1,7 +1,7 @@
 # Recovery model
 
-Status: **approved by the owner on 2026-12-23, not independently reviewed.** Creating and reading a
-recovery key exists in `packages/crypto`. The server side and the screens do not exist yet.
+Status: **approved by the owner on 2026-12-23, not independently reviewed.** The recovery key
+is built (Settings, Recovery, and `/recover`). The emergency contact is not.
 
 ## 1. Principle
 

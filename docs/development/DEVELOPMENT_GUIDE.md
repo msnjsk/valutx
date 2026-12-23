@@ -1,6 +1,6 @@
 # Development guide
 
-Needs Node.js 22.18 or later, pnpm 10 and Docker.
+Needs Node.js 24.7 or later, pnpm 10 and Docker.
 
 ```sh
 pnpm install
@@ -16,6 +16,13 @@ pnpm dev       # web on http://127.0.0.1:3100, API on :4100, extension build in 
 | New migration after a schema change    | `pnpm db:migrate --name <name>`                    |
 | Known vulnerabilities                  | `pnpm audit --prod`                                |
 | Stop PostgreSQL and Redis              | `pnpm infra:down`                                  |
+
+**Address:** use `127.0.0.1`, not `localhost`. The API refuses changes from any other origin.
+
+**Mails:** without `SMTP_HOST` they are written to `.dev-mail`. Open the newest file for the
+confirmation link.
+
+**After an update:** run `pnpm setup:dev` again. It adds new settings to `.env` and applies migrations.
 
 **API documentation:** <http://127.0.0.1:4100/api/docs>
 
