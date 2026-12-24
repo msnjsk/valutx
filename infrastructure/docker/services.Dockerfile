@@ -3,7 +3,7 @@
 FROM postgres:17-alpine AS postgres
 RUN apk upgrade --no-cache
 
-FROM redis:7.4-alpine AS redis
+FROM redis:8.12-alpine AS redis
 RUN apk upgrade --no-cache
 
 FROM nginx:1.30-alpine AS nginx
