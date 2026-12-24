@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { KDF_PROFILES } from '@vaultx/crypto';
 import {
@@ -38,6 +39,12 @@ const RECOVERY_SECONDS = 15 * 60;
 
 const recoveryKey = (ticket: string) =>
   `recovery:${Buffer.from(hashRandomSecret(ticket)).toString('hex')}`;
+
+/**
+ * A failed sign-in takes at least this long, whatever the reason: the work for an existing account is some
+ * milliseconds more, which would tell strangers who has one.
+ */
+export const FAILED_LOGIN_MS = 500;
 
 @Injectable()
 export class AuthService {
@@ -157,6 +164,7 @@ export class AuthService {
     client: ClientInfo,
     type: ClientType = 'WEB',
   ): Promise<OpenedSession> {
+    const earliest = delay(FAILED_LOGIN_MS);
     await this.limiter.hit(LIMITS.loginByAddress, networkOf(client.ip));
     const user = await this.prisma.user.findUnique({
       where: { email: input.email },
@@ -183,6 +191,7 @@ export class AuthService {
         const entry = { userId: user.id, ip: client.ip, deviceId: device?.id };
         await audit(this.prisma, 'login.failed', entry);
       }
+      await earliest;
       throw new ApiException('invalid_credentials');
     }
 

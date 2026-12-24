@@ -53,6 +53,7 @@ export class RateLimiter {
       throw new ServiceUnavailableException();
     }
     if (result.count > limit.max) {
+      void this.redis.noteRefusal(limit.name).catch(() => undefined);
       throw new ApiException('too_many_attempts', Math.max(1, result.ttl));
     }
   }
@@ -85,6 +86,7 @@ export class RateLimitGuard implements CanActivate {
       const key = `limit:all:${pseudonym(this.env.AUTH_SECRET, ip)}`;
       const { count, ttl } = await this.redis.count(key, 60);
       if (count <= this.env.RATE_LIMIT_PER_MINUTE) return true;
+      void this.redis.noteRefusal('all').catch(() => undefined);
       http.getResponse<Response>().setHeader('Retry-After', Math.max(1, ttl));
     } catch {
       // Health checks and signed-in users keep working while Redis is down.

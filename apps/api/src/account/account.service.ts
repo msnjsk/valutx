@@ -32,6 +32,8 @@ import { PrismaService } from '../infrastructure/prisma.service.js';
 import { RateLimiter } from '../infrastructure/rate-limiter.js';
 import { Mailer } from '../mail/mailer.js';
 import * as messages from '../mail/messages.js';
+import { removeAccount } from './remove-account.js';
+import { FileStore } from '../files/file-store.js';
 import { trimHistory } from '../vault/vault.service.js';
 
 type Proof = z.infer<typeof proofRequestSchema>;
@@ -48,7 +50,17 @@ export class AccountService {
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
     @Inject(Mailer) private readonly mailer: Mailer,
     @Inject(ENV) private readonly env: Env,
+    @Inject(FileStore) private readonly files: FileStore,
   ) {}
+
+  /** Everything at once and for good. Only the log keeps its events, without the user. */
+  async deleteAccount(auth: AuthContext, proof: Proof, client: ClientInfo): Promise<void> {
+    await this.proof.require(auth, proof, client);
+    const { userId, email } = auth;
+    const owners = await removeAccount(this.prisma, this.files, userId, client.ip);
+    this.mailer.send({ to: email, ...messages.accountDeleted() });
+    for (const to of owners) this.mailer.send({ to, ...messages.contactLost() });
+  }
 
   /** KEY_MANAGEMENT.md, section 5. Returns the new token of the current session. */
   async changePassword(

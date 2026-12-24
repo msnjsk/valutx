@@ -13,8 +13,8 @@ describe('emailSchema', () => {
 
 describe('readinessReportSchema', () => {
   it('rejects unexpected fields so that new server output is a deliberate change', () => {
-    const report = { status: 'ok', version: '1', checks: { database: 'up', redis: 'up' } };
+    const report = { status: 'ok', checks: { database: 'up', redis: 'up' } };
     expect(readinessReportSchema.safeParse(report).success).toBe(true);
-    expect(readinessReportSchema.safeParse({ ...report, host: 'db-1' }).success).toBe(false);
+    expect(readinessReportSchema.safeParse({ ...report, version: '1' }).success).toBe(false);
   });
 });

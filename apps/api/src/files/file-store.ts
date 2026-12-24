@@ -1,4 +1,4 @@
-import { mkdir, open, rm, stat } from 'node:fs/promises';
+import { mkdir, open, rm, stat, statfs } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV } from '../config/config.module.js';
@@ -70,6 +70,13 @@ export class FileStore {
       if (isMissing(error)) return null;
       throw error;
     }
+  }
+
+  /** Of the disk that holds the files, not of one user. */
+  async space(): Promise<{ freeBytes: number; totalBytes: number }> {
+    await mkdir(this.folder, { recursive: true });
+    const { bavail, blocks, bsize } = await statfs(this.folder);
+    return { freeBytes: bavail * bsize, totalBytes: blocks * bsize };
   }
 
   /** After the row is gone. A file that stays behind wastes space but can be read by nobody. */

@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   MAX_FOLDER_DEPTH,
+  MAX_VAULT_ROWS,
   type AllPasswordHistory,
   type PasswordHistory,
   VAULT_LIMITS,
@@ -26,6 +27,7 @@ type Of<Op extends VaultChange['op']> = Extract<VaultChange, { op: Op }>;
 
 const PAGE_SIZE = 200;
 const HISTORY_PAGE = 500;
+const MIB = 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PURGE_BATCH = 500;
 
@@ -122,7 +124,7 @@ export class VaultService {
           const writer = new Writer(db, vault.id, keyVersion, lostFiles);
           let revision = vault.revision - BigInt(changes.length);
           for (const change of changes) await writer.apply(change, (revision += 1n));
-          await writer.check(changes);
+          await writer.check(changes, this.env.VAULT_QUOTA_MB * MIB);
           if (
             changes.some(
               (change) => change.op === 'put-item' && (change.history ?? change.olderHistory),
@@ -393,7 +395,7 @@ class Writer {
   }
 
   /** What must hold after all changes together, whatever their order was. */
-  async check(changes: VaultChange[]): Promise<void> {
+  async check(changes: VaultChange[], quotaBytes: number): Promise<void> {
     const { db, vaultId } = this;
     const has = (...ops: VaultChange['op'][]) => changes.some(({ op }) => ops.includes(op));
     const gone = { purgedAt: { not: null } };
@@ -412,6 +414,26 @@ class Writer {
         (await db.folder.count(live)) > VAULT_LIMITS.folder ||
         (await db.tag.count(live)) > VAULT_LIMITS.tag;
       if (full) throw new ApiException('vault_full');
+    }
+    if (has('put-item', 'put-folder', 'put-tag')) await this.checkSpace(quotaBytes);
+  }
+
+  /** Large or endless records of one account must not fill the disk of all. */
+  private async checkSpace(quotaBytes: number): Promise<void> {
+    const { db, vaultId } = this;
+    const [used] = await db.$queryRaw<{ bytes: bigint; rows: bigint }[]>`
+      SELECT coalesce(sum(bytes), 0)::bigint AS bytes, count(*) AS rows FROM (
+        SELECT octet_length("ciphertext") AS bytes FROM "VaultItem" WHERE "vaultId" = ${vaultId}::uuid
+        UNION ALL
+        SELECT octet_length("nameCiphertext") FROM "Folder" WHERE "vaultId" = ${vaultId}::uuid
+        UNION ALL
+        SELECT octet_length("nameCiphertext") FROM "Tag" WHERE "vaultId" = ${vaultId}::uuid
+        UNION ALL
+        SELECT octet_length(h."ciphertext") FROM "PasswordHistory" h
+          JOIN "VaultItem" i ON i."id" = h."itemId" WHERE i."vaultId" = ${vaultId}::uuid
+      ) records`;
+    if (!used || used.bytes > quotaBytes || used.rows > MAX_VAULT_ROWS) {
+      throw new ApiException('vault_full');
     }
   }
 

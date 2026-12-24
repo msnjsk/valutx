@@ -9,7 +9,6 @@ export const livenessReportSchema = z.strictObject({
 
 export const readinessReportSchema = z.strictObject({
   status: z.enum(['ok', 'degraded']),
-  version: z.string(),
   checks: z.strictObject({ database: dependencyStatus, redis: dependencyStatus }),
 }) satisfies z.ZodType<ReadinessReport>;
 
@@ -18,6 +17,7 @@ export const apiErrorBodySchema = z.object({
 }) satisfies z.ZodType<ApiErrorBody>;
 
 export * from './account.js';
+export * from './admin.js';
 export * from './advanced-content.js';
 export * from './attachment.js';
 export * from './breach.js';

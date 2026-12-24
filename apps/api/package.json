@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:load": "vitest run --project load --disable-console-intercept",
     "db:generate": "prisma generate",
     "db:migrate": "node --env-file=../../.env node_modules/prisma/build/index.js migrate dev",
     "db:deploy": "node --env-file=../../.env node_modules/prisma/build/index.js migrate deploy"

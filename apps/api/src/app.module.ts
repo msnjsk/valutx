@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
 import { AccountModule } from './account/account.module.js';
+import { AdminModule } from './admin/admin.module.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BreachesModule } from './breaches/breaches.module.js';
@@ -36,6 +37,7 @@ export class AppModule {
         FilesModule,
         SharesModule,
         EmergencyModule,
+        AdminModule,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },

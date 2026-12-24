@@ -21,6 +21,8 @@ export const MAX_CHANGES = 100;
 export const MAX_REQUEST_BYTES = 1_500_000;
 /** Limits for one vault. They stop one account from filling the server. */
 export const VAULT_LIMITS = { item: 10_000, folder: 1_000, tag: 1_000 } as const;
+/** With old passwords and the empty rows that deleted records leave for other devices. */
+export const MAX_VAULT_ROWS = 500_000;
 export const MAX_FOLDER_DEPTH = 10;
 
 const oldPassword = z.strictObject({ id: uuid, ciphertext: envelope });

@@ -21,7 +21,6 @@ export interface LivenessReport {
 
 export interface ReadinessReport {
   status: 'ok' | 'degraded';
-  version: string;
   checks: { database: DependencyStatus; redis: DependencyStatus };
 }
 

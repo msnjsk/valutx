@@ -12,6 +12,7 @@ import { ApiException } from '../common/api.exception.js';
 import { fromBase64Url, toBase64Url } from '../common/zod.js';
 import { ENV } from '../config/config.module.js';
 import type { Env } from '../config/env.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../infrastructure/prisma.service.js';
 import { vaultStorage } from '../vault/storage.js';
 import { FileStore } from './file-store.js';
@@ -108,22 +109,40 @@ export class FilesService {
     return { key: row.storageKey, size: Number(row.ciphertextSize) };
   }
 
+  /**
+   * Holds the row while the file is used. Deleting or completing the upload waits for it, so no file
+   * is written after its row is gone: that would fill the disk without counting for anybody.
+   */
+  private async whileOpen(key: string, work: (db: Prisma.TransactionClient) => Promise<void>) {
+    await this.prisma.$transaction(
+      async (db) => {
+        const rows = await db.$queryRaw<unknown[]>`
+          SELECT 1 FROM "Attachment"
+          WHERE "storageKey" = ${key} AND "uploadedAt" IS NULL FOR UPDATE`;
+        if (rows.length !== 1) throw new NotFoundException();
+        await work(db);
+      },
+      { timeout: 30_000, maxWait: 10_000 },
+    );
+  }
+
   /** In order. A segment can be sent again, but never after `complete`. */
   async writeSegment(ownerId: string, id: string, index: number, data: unknown): Promise<void> {
     const { key, size } = await this.find(ownerId, id, false);
     const length = segmentLength(size, index);
     if (!Buffer.isBuffer(data) || data.length !== length) throw new BadRequestException();
     const position = index * UPLOAD_SEGMENT_BYTES;
-    if ((await this.store.size(key)) < position) throw new ApiException('outdated');
-    await this.store.write(key, position, data);
+    await this.whileOpen(key, async () => {
+      if ((await this.store.size(key)) < position) throw new ApiException('outdated');
+      await this.store.write(key, position, data);
+    });
   }
 
   async complete(ownerId: string, id: string): Promise<void> {
     const { key, size } = await this.find(ownerId, id, false);
-    if ((await this.store.size(key)) !== size) throw new ApiException('outdated');
-    await this.prisma.attachment.updateMany({
-      where: { id, storageKey: key },
-      data: { uploadedAt: new Date() },
+    await this.whileOpen(key, async (db) => {
+      if ((await this.store.size(key)) !== size) throw new ApiException('outdated');
+      await db.attachment.update({ where: { storageKey: key }, data: { uploadedAt: new Date() } });
     });
   }
 

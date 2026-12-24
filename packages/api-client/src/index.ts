@@ -1,5 +1,11 @@
 import type { LivenessReport, ReadinessReport } from '@vaultx/shared-types';
 import {
+  type AdminAccounts,
+  adminAccountsSchema,
+  type AdminEvents,
+  adminEventsSchema,
+  type AdminOverview,
+  adminOverviewSchema,
   type Activity,
   activitySchema,
   type addContactRequestSchema,
@@ -224,6 +230,13 @@ export function createApiClient(options: ApiClientOptions) {
 
     changePassword: (input: Proof & { credentials: Credentials }): Promise<Session> =>
       call('POST', '/account/password', sessionSchema, input),
+    deleteAccount: (proof: Proof) => send('POST', '/account/delete', proof),
+    adminOverview: (): Promise<AdminOverview> =>
+      call('GET', '/admin/overview', adminOverviewSchema),
+    adminAccounts: (after?: string): Promise<AdminAccounts> =>
+      call('GET', `/admin/accounts${after ? `?after=${after}` : ''}`, adminAccountsSchema),
+    adminEvents: async (): Promise<AdminEvents['events']> =>
+      (await call('GET', '/admin/events', adminEventsSchema)).events,
     updateSettings: (input: Settings) => send('PATCH', '/account/settings', input),
     startTwoFactor: (proof: Proof): Promise<TwoFactorSetup> =>
       call('POST', '/account/two-factor/setup', twoFactorSetupSchema, proof),

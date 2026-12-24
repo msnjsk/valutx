@@ -37,8 +37,7 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
 
   onApplicationBootstrap(): void {
     if (this.env.NODE_ENV === 'test') return;
-    const run = () =>
-      void this.run().catch(() => this.logger.warn('Cleanup failed; it runs again in an hour'));
+    const run = () => void this.run();
     this.timer = setInterval(run, HOUR_MS);
     run();
   }
@@ -47,22 +46,36 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
     clearInterval(this.timer);
   }
 
+  /** Each step on its own: one that fails must not hold back the others. */
   async run(now = Date.now()): Promise<void> {
-    const daysAgo = (days: number) => new Date(now - days * DAY_MS);
+    const daysAgo = (days: number) => ({ lt: new Date(now - days * DAY_MS) });
     const ended = daysAgo(SESSION_RETENTION_DAYS);
-    await this.prisma.emailVerification.deleteMany({ where: { expiresAt: { lt: new Date(now) } } });
-    await this.prisma.userSession.deleteMany({
-      where: { OR: [{ expiresAt: { lt: ended } }, { revokedAt: { lt: ended } }] },
-    });
-    await this.prisma.auditLog.deleteMany({
-      where: { createdAt: { lt: daysAgo(AUDIT_RETENTION_DAYS) } },
-    });
-    await this.prisma.notification.deleteMany({
-      where: { createdAt: { lt: daysAgo(NOTIFICATION_RETENTION_DAYS) } },
-    });
-    await this.vault.purgeExpired(now);
-    await this.files.removeStale(now);
-    await this.shares.clean(now);
-    await this.emergency.releaseDue({}, now);
+    const { prisma } = this;
+    const steps: Record<string, () => Promise<unknown>> = {
+      // First, because somebody waits for it.
+      emergency: () => this.emergency.releaseDue({}, now),
+      registrations: () =>
+        prisma.emailVerification.deleteMany({ where: { expiresAt: { lt: new Date(now) } } }),
+      sessions: () =>
+        prisma.userSession.deleteMany({
+          where: { OR: [{ expiresAt: ended }, { revokedAt: ended }] },
+        }),
+      audit: () =>
+        prisma.auditLog.deleteMany({ where: { createdAt: daysAgo(AUDIT_RETENTION_DAYS) } }),
+      notifications: () =>
+        prisma.notification.deleteMany({
+          where: { createdAt: daysAgo(NOTIFICATION_RETENTION_DAYS) },
+        }),
+      trash: () => this.vault.purgeExpired(now),
+      uploads: () => this.files.removeStale(now),
+      shares: () => this.shares.clean(now),
+    };
+    for (const [step, work] of Object.entries(steps)) {
+      try {
+        await work();
+      } catch {
+        this.logger.error({ step }, 'A cleanup step failed; it runs again in an hour');
+      }
+    }
   }
 }

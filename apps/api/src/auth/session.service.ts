@@ -204,6 +204,7 @@ export class SessionService {
         keyVersion: vault.keyVersion,
         wrappedVaultKey: toBase64Url(vault.wrappedVaultKey),
       },
+      isAdmin: user.role === 'ADMIN',
       twoFactorEnabled: Boolean(user.twoFactor?.enabledAt),
       recoveryKeyCreatedAt: user.recoveryConfigs[0]?.createdAt.toISOString() ?? null,
       autoLockSeconds: user.securitySettings?.autoLockSeconds ?? 300,

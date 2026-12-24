@@ -8,6 +8,7 @@ import {
 import {
   type CreateShare,
   MAX_ACTIVE_SHARES,
+  MAX_SHARES,
   type openShareRequestSchema,
   type OwnShare,
   type ShareState,
@@ -80,6 +81,9 @@ export class SharesService {
         if (vault.keyVersion !== input.keyVersion) throw new ApiException('outdated');
         const open = await db.share.count({ where: { ownerId: userId, ...active(new Date(now)) } });
         if (open >= MAX_ACTIVE_SHARES) throw new ApiException('vault_full');
+        // Ended ones stay in the list for a while, and they need space as well.
+        const all = await db.share.count({ where: { ownerId: userId } });
+        if (all >= MAX_SHARES) throw new ApiException('vault_full');
         await db.share.create({
           data: {
             id: input.id,

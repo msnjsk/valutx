@@ -60,6 +60,20 @@ export class AccountController {
     return this.sessions.describe(auth.sessionId);
   }
 
+  @Post('delete')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete the account with its vault. Needs the password and a code.' })
+  @ApiZodBody(proofRequestSchema)
+  async deleteAccount(
+    @Auth() auth: AuthContext,
+    @ZodBody(proofRequestSchema) body: Proof,
+    @Client() client: ClientInfo,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.account.deleteAccount(auth, body, client);
+    this.cookies.clearSession(response);
+  }
+
   @Patch('settings')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Change when the vault locks.' })

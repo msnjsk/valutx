@@ -4,6 +4,8 @@ import { bytes, envelopeOf, timestamp, token, uuid } from './bytes.js';
 
 export const MAX_SHARE_BYTES = 200 * 1024;
 export const MAX_ACTIVE_SHARES = 200;
+/** With the ended ones, which stay in the list for 30 days. */
+export const MAX_SHARES = 1000;
 /** Hours. Null: until it is revoked. */
 export const SHARE_HOURS = [1, 24, 168, 720] as const;
 

@@ -46,6 +46,8 @@ const envSchema = z.object({
   BREACH_CHECK_CONNECT_HOST: optional,
   /** Folder for encrypted files. Must be outside of anything that a web server delivers. */
   ATTACHMENTS_DIR: z.string().min(1).default('./.dev-files'),
+  /** All encrypted records of one vault together, with the old passwords. */
+  VAULT_QUOTA_MB: z.coerce.number().int().min(1).max(10_000).default(100),
   /** Largest encrypted file, and all files of one account together. */
   ATTACHMENT_MAX_MB: z.coerce.number().int().min(1).max(1024).default(50),
   ATTACHMENT_QUOTA_MB: z.coerce.number().int().min(0).max(1_000_000).default(1024),

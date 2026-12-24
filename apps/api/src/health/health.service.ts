@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { DependencyStatus, ReadinessReport } from '@vaultx/shared-types';
 import { PrismaService } from '../infrastructure/prisma.service.js';
 import { RedisService } from '../infrastructure/redis.service.js';
-import { APP_VERSION } from '../version.js';
 
 const PROBE_TIMEOUT_MS = 3_000;
 
@@ -34,6 +33,6 @@ export class HealthService {
       probe(() => this.redis.ping()),
     ]);
     const status = database === 'up' && redis === 'up' ? 'ok' : 'degraded';
-    return { status, version: APP_VERSION, checks: { database, redis } };
+    return { status, checks: { database, redis } };
   }
 }

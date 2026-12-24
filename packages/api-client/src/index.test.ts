@@ -5,7 +5,7 @@ function clientReturning(status: number, body: string) {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(body, { status }));
   return { fetch, client: createApiClient({ baseUrl: '/api/v1', fetch }) };
 }
-const degraded = { status: 'degraded', version: '1', checks: { database: 'down', redis: 'up' } };
+const degraded = { status: 'degraded', checks: { database: 'down', redis: 'up' } };
 
 describe('createApiClient', () => {
   it('returns a degraded readiness report although the status is 503', async () => {

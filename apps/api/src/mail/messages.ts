@@ -57,6 +57,15 @@ export const recoveryKeyChanged = (created: boolean): Message => ({
   ),
 });
 
+export const accountDeleted = (): Message => ({
+  subject: 'Your VaultX account was deleted',
+  text: lines(
+    'Your account and your vault were deleted from the server, together with all files and shared links.',
+    'This cannot be undone. Copies in older server backups stay encrypted and are removed with those backups.',
+    'If this was not you, somebody knows your master password. Change the passwords that were stored in the vault.',
+  ),
+});
+
 export const shareOpened = (origin: string): Message => ({
   subject: 'A link you shared with VaultX was opened',
   text: lines(

@@ -13,7 +13,7 @@ import { RedisService } from './infrastructure/redis.service.js';
 let app: NestExpressApplication;
 let logs: string[];
 const prisma = { ping: vi.fn() };
-const redis = { ping: vi.fn(), count: vi.fn() };
+const redis = { ping: vi.fn(), count: vi.fn(), noteRefusal: vi.fn() };
 
 async function start(overrides: Record<string, string> = {}): Promise<void> {
   const env = parseEnv({
@@ -45,6 +45,8 @@ async function start(overrides: Record<string, string> = {}): Promise<void> {
 beforeEach(async () => {
   prisma.ping.mockReset().mockResolvedValue(undefined);
   redis.ping.mockReset().mockResolvedValue(undefined);
+  // Only a figure for the administrator: a failure here must not let the request through.
+  redis.noteRefusal.mockReset().mockRejectedValue(new Error('down'));
   const counters = new Map<string, number>();
   redis.count.mockReset().mockImplementation((key: string) => {
     counters.set(key, (counters.get(key) ?? 0) + 1);

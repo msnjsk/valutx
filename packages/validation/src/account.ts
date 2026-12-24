@@ -94,6 +94,8 @@ export const sessionSchema = z.strictObject({
   kdfSalt: bytes(16),
   vault: vaultSchema,
   twoFactorEnabled: z.boolean(),
+  /** May see the administration page. Gives no access to any vault. */
+  isAdmin: z.boolean(),
   recoveryKeyCreatedAt: timestamp.nullable(),
   autoLockSeconds: z.int(),
   trashRetentionDays: z.int(),
@@ -179,6 +181,11 @@ export const ACCOUNT_EVENTS = [
   'emergency.refused',
   'emergency.released',
   'emergency.opened',
+  'admin.granted',
+  'admin.revoked',
+  'admin.accounts_viewed',
+  'admin.events_viewed',
+  'account.deleted',
 ] as const;
 export type AccountEvent = (typeof ACCOUNT_EVENTS)[number];
 export const activitySchema = z.strictObject({

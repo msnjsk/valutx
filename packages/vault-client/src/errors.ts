@@ -37,7 +37,8 @@ const API: Record<AuthErrorCode, string> = {
   outdated: 'This was changed in another place in the meantime. Reload the page and try again.',
   vault_closed: 'This server does not store vault items yet.',
   breach_check_unavailable: 'The service for the breach check cannot be reached. Try again later.',
-  vault_full: 'The vault is full. Delete something permanently first.',
+  vault_full:
+    'The vault has reached the limit of this server. Delete large or old entries permanently first.',
   storage_full: 'There is no space for more files. Delete some first.',
   file_too_large: 'This file is larger than this server allows.',
   share_unavailable:
