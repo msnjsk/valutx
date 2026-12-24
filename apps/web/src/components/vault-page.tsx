@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { type ComponentType, useEffect } from 'react';
 import { VaultLink } from '@/lib/navigate';
 import { findPage, type NavItem, SETTINGS_SECTIONS } from '@/lib/navigation';
+import { Administration } from './administration';
 import { PageTitle } from './page-title';
 import { AccountSettings } from './settings/account-settings';
 import { DeviceSettings, SessionSettings } from './settings/device-settings';
@@ -50,6 +51,8 @@ export function VaultPage() {
 function Section({ section }: { section: NavItem }) {
   if (section.listsItems) return <SectionItems section={section} />;
   switch (section.href) {
+    case '/admin':
+      return <Administration />;
     case '/folders':
       return <Folders />;
     case '/security':

@@ -29,6 +29,7 @@ import { ThemeMenu } from './theme-menu';
 import { useItemPanel } from './vault/item-panel';
 
 function MobileNav() {
+  const { isAdmin } = useSession();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -38,7 +39,7 @@ function MobileNav() {
         </Button>
       </DialogTrigger>
       <DialogContent label="Navigation" placement="left">
-        <SidebarNav onNavigate={() => setOpen(false)} />
+        <SidebarNav isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

@@ -2,9 +2,16 @@
 import { cn, Logo } from '@vaultx/ui';
 import { usePathname } from 'next/navigation';
 import { VaultLink } from '@/lib/navigate';
-import { NAV_GROUPS } from '@/lib/navigation';
+import { ADMIN_ITEM, NAV_GROUPS } from '@/lib/navigation';
 
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarNav({
+  isAdmin = false,
+  onNavigate,
+}: {
+  isAdmin?: boolean;
+  onNavigate?: () => void;
+}) {
+  const groups = isAdmin ? [...NAV_GROUPS, { label: 'Server', items: [ADMIN_ITEM] }] : NAV_GROUPS;
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
@@ -19,7 +26,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
         <Logo />
         VaultX
       </VaultLink>
-      {NAV_GROUPS.map((group, index) => (
+      {groups.map((group, index) => (
         <ul
           key={group.label}
           aria-label={group.label}

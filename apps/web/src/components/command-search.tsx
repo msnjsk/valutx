@@ -5,7 +5,8 @@ import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 
 import { accountOf, searchItems, SORTS, typeLabel, websiteOf } from '@vaultx/vault-client';
 import { typeIcon } from '@/lib/navigation';
 import { goTo } from '@/lib/navigate';
-import { NAV_ITEMS } from '@/lib/navigation';
+import { ADMIN_ITEM, NAV_ITEMS } from '@/lib/navigation';
+import { useSession } from '@/lib/vault';
 import { useVaultData } from '@/lib/vault-data';
 import { useItemPanel } from './vault/item-panel';
 
@@ -28,9 +29,11 @@ export function CommandSearch() {
   const needle = query.trim().toLowerCase();
   const { items, folders, tags } = useVaultData();
   const { show } = useItemPanel();
+  const { isAdmin } = useSession();
   const results = useMemo((): Result[] => {
     // Match word starts, so that "se" finds Security and not Software licen-se-s.
-    const pages = NAV_ITEMS.filter(({ label }) => ` ${label.toLowerCase()}`.includes(` ${needle}`));
+    const all = isAdmin ? [...NAV_ITEMS, ADMIN_ITEM] : NAV_ITEMS;
+    const pages = all.filter(({ label }) => ` ${label.toLowerCase()}`.includes(` ${needle}`));
     const live = needle ? [...items.values()].filter(({ trashedAt }) => !trashedAt) : [];
     const found = searchItems(live, needle, { folders, tags }).sort(SORTS.name.compare);
     return [
@@ -49,7 +52,7 @@ export function CommandSearch() {
         open: () => show(item.id),
       })),
     ];
-  }, [needle, items, folders, tags, show]);
+  }, [needle, items, folders, tags, show, isAdmin]);
 
   function changeOpen(next: boolean) {
     setOpen(next);

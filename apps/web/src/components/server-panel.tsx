@@ -6,7 +6,7 @@ export function ServerPanel() {
   const { data, isPending } = useReadiness();
   const unreachable = isPending ? 'Checking' : 'Unreachable';
   const rows = [
-    ['API', data ? `Up, version ${data.version}` : unreachable, Boolean(data)],
+    ['API', data ? 'Up' : unreachable, Boolean(data)],
     [
       'PostgreSQL',
       data ? (data.checks.database === 'up' ? 'Up' : 'Down') : 'Unknown',

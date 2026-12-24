@@ -1,11 +1,14 @@
+'use client';
 import type { ReactNode } from 'react';
 import type { Theme } from '@/lib/theme';
+import { useSession } from '@/lib/vault';
 import { SidebarNav } from './sidebar-nav';
 import { TopBar } from './top-bar';
 import { ItemPanelProvider } from './vault/item-panel';
 import { StorageNotice } from './vault/storage-notice';
 
 export function AppShell({ theme, children }: { theme: Theme; children: ReactNode }) {
+  const { isAdmin } = useSession();
   return (
     <ItemPanelProvider>
       <div className="flex min-h-dvh">
@@ -16,7 +19,7 @@ export function AppShell({ theme, children }: { theme: Theme; children: ReactNod
           Skip to content
         </a>
         <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 overflow-y-auto border-r border-line bg-surface md:block">
-          <SidebarNav />
+          <SidebarNav isAdmin={isAdmin} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar theme={theme} />

@@ -1,5 +1,5 @@
 'use client';
-import { Notice } from '@vaultx/ui';
+import { Button, Checkbox, Notice } from '@vaultx/ui';
 import { useState } from 'react';
 import { Form } from '@/components/account/form';
 import { useNewPassword } from '@/components/account/new-password';
@@ -55,6 +55,51 @@ export function AccountSettings() {
           {changed && <Notice tone="good">The master password was changed.</Notice>}
         </Form>
       </Block>
+      <DeleteAccount />
     </>
+  );
+}
+
+function DeleteAccount() {
+  const session = useSession();
+  const { signOut } = useVault();
+  const proof = useProof(session);
+  const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
+  const { busy, error, run } = useAction();
+  const close = () => {
+    setOpen(false);
+    setSure(false);
+    proof.clear();
+  };
+  const remove = async () => {
+    await api.deleteAccount((await proof.prove()).proof);
+    // Also deletes the copy on this device, with changes that were not sent.
+    await signOut({ discard: true });
+  };
+  return (
+    <Block
+      title="Delete account"
+      text="Deletes your vault, files, shared links and account from the server at once. Nobody can bring them back. Create a backup first if you may need something later."
+    >
+      {open ? (
+        <Form
+          busy={busy}
+          error={error}
+          submit="Delete account"
+          busyText="Deleting"
+          disabled={!sure}
+          onSubmit={() => void run(remove)}
+          secondary={<Button onClick={close}>Cancel</Button>}
+        >
+          {proof.fields}
+          <Checkbox checked={sure} onChange={(event) => setSure(event.target.checked)}>
+            I understand that everything in my vault is lost.
+          </Checkbox>
+        </Form>
+      ) : (
+        <Button onClick={() => setOpen(true)}>Delete account</Button>
+      )}
+    </Block>
   );
 }

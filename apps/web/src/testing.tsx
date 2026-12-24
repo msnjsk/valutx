@@ -92,6 +92,7 @@ export async function accountWith(password: string): Promise<Session> {
     kdfSalt: credentials.kdfSalt,
     vault: { id: id.vaultId, keyVersion: 1, wrappedVaultKey: credentials.wrappedVaultKey },
     twoFactorEnabled: false,
+    isAdmin: false,
     recoveryKeyCreatedAt: null,
     autoLockSeconds: 300,
     trashRetentionDays: 30,

@@ -1,0 +1,41 @@
+import type { AccountEvent } from '@vaultx/validation';
+
+export const EVENTS: Record<AccountEvent, string> = {
+  'account.created': 'Account created',
+  'login.succeeded': 'Signed in',
+  'login.failed': 'Wrong password entered',
+  'login.code_failed': 'Wrong code entered',
+  'session.ended': 'Session ended',
+  'session.others_ended': 'All other sessions ended',
+  'device.added': 'New device added',
+  'device.renamed': 'Device renamed',
+  'device.revoked': 'Device revoked',
+  'password.changed': 'Master password changed',
+  'two_factor.enabled': 'Two-factor authentication turned on',
+  'two_factor.disabled': 'Two-factor authentication turned off',
+  'two_factor.codes_replaced': 'Recovery codes replaced',
+  'two_factor.code_used': 'Recovery code used',
+  'recovery_key.created': 'Recovery key created',
+  'recovery_key.removed': 'Recovery key removed',
+  'recovery_key.used': 'Recovery key used to set a new password',
+  'share.created': 'Link shared',
+  'share.revoked': 'Shared link revoked',
+  'share.opened': 'Shared link opened for the first time',
+  'emergency.key_created': 'Agreed to be an emergency contact',
+  'emergency.key_removed': 'Stopped being an emergency contact',
+  'emergency.contact_added': 'Emergency contact named',
+  'emergency.contact_removed': 'Emergency contact removed',
+  'emergency.requested': 'Emergency access requested by a contact',
+  'emergency.allowed': 'Emergency access allowed',
+  'emergency.refused': 'Emergency access refused or ended',
+  'emergency.released': 'Emergency access given after the waiting time',
+  'emergency.opened': 'Vault opened by an emergency contact',
+  'admin.granted': 'Became administrator',
+  'admin.revoked': 'No longer administrator',
+  'admin.accounts_viewed': 'Looked at the list of accounts',
+  'admin.events_viewed': 'Looked at the events of all accounts',
+  'account.deleted': 'Account deleted',
+};
+/** A newer server can send events that this version does not know. */
+export const eventName = (event: string) =>
+  event in EVENTS ? EVENTS[event as AccountEvent] : event;

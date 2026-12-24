@@ -13,6 +13,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/logins' }));
 
 const show = vi.hoisted(() => vi.fn());
 vi.mock('./vault/item-panel', () => ({ useItemPanel: () => ({ show }) }));
+const session = vi.hoisted(() => ({ isAdmin: false }));
+vi.mock('@/lib/vault', () => ({ useSession: () => session, useVault: () => ({}) }));
 const data = vi.hoisted((): Record<string, unknown> => ({}));
 vi.mock('@/lib/vault-data', () => {
   const content = { type: 'login', title: 'Ferry', values: {}, folderId: null, tagIds: [] };
@@ -34,6 +36,13 @@ afterEach(() => {
 });
 
 describe('SidebarNav', () => {
+  it('shows the administration to administrators only', () => {
+    const { rerender } = render(<SidebarNav />);
+    expect(screen.queryByRole('link', { name: 'Administration' })).toBeNull();
+    rerender(<SidebarNav isAdmin />);
+    expect(screen.getByRole('link', { name: 'Administration' })).toBeDefined();
+  });
+
   it('links to every main section and marks the current one', () => {
     render(<SidebarNav />);
     const nav = within(screen.getByRole('navigation', { name: 'Main' }));

@@ -1,6 +1,7 @@
 import type { VaultItemType } from '@vaultx/shared-types';
 import {
   Braces,
+  ServerCog,
   CreditCard,
   Folder,
   IdCard,
@@ -167,6 +168,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   { label: 'Organise', items: organise },
   { label: 'Tools', items: tools },
 ];
+/** Shown to administrators only. The server decides who may read it. */
+export const ADMIN_ITEM: NavItem = {
+  href: '/admin',
+  label: 'Administration',
+  icon: ServerCog,
+  empty: { title: '', text: '' },
+};
 export const NAV_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 export const ITEM_TYPE_NAV = types;
 
@@ -239,7 +247,8 @@ export function findPage(pathname: string): VaultPageInfo | undefined {
       }
     );
   }
-  const section = second === undefined && NAV_ITEMS.find(({ href }) => href === `/${first}`);
+  const section =
+    second === undefined && [...NAV_ITEMS, ADMIN_ITEM].find(({ href }) => href === `/${first}`);
   return section ? { kind: 'section', title: section.label, section } : undefined;
 }
 export const typeIcon = (type: VaultItemType) =>
