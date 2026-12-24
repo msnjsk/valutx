@@ -30,6 +30,20 @@ const config: NextConfig = {
     process.env.NODE_ENV === 'development'
       ? [{ source: '/api/:path*', destination: 'http://127.0.0.1:4100/api/:path*' }]
       : [],
+  // Local development only. The API accepts changes from one origin, and to a browser `localhost` is
+  // another one: pages would load there, but signing in would fail. Not for /api, which must answer
+  // such requests with a refusal.
+  redirects: async () =>
+    process.env.NODE_ENV === 'development'
+      ? [
+          {
+            source: '/:path((?!api/|_next/).*)',
+            has: [{ type: 'host', value: 'localhost' }],
+            destination: 'http://127.0.0.1:3100/:path',
+            permanent: false,
+          },
+        ]
+      : [],
 };
 
 export default config;

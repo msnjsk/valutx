@@ -17,7 +17,8 @@ pnpm dev       # web on http://127.0.0.1:3100, API on :4100, extension build in 
 | Known vulnerabilities                  | `pnpm audit --prod`                                |
 | Stop PostgreSQL and Redis              | `pnpm infra:down`                                  |
 
-**Address:** use `127.0.0.1`, not `localhost`. The API refuses changes from any other origin.
+**Address:** use `127.0.0.1`, not `localhost`. The API refuses changes from any other origin. In development the web app sends
+visitors of `localhost:3100` to the right address.
 
 **Mails:** without `SMTP_HOST` they are written to `.dev-mail`. Open the newest file for the
 confirmation link.
