@@ -1,4 +1,12 @@
 log_format vaultx '$time_iso8601 $remote_addr $request_method $uri $status $body_bytes_sent $request_time';
+# One IPv6 user usually has a whole /64.
+map $remote_addr $client_network {
+    default $binary_remote_addr;
+    "~^(?<net>[0-9a-f]+:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+):" $net;
+}
+# Stops floods before a request body reaches the API. The API has stricter limits of its own.
+limit_req_zone $client_network zone=api:10m rate=20r/s;
+limit_conn_zone $client_network zone=clients:10m;
 
 # Unknown host names get no certificate and no response.
 server {
@@ -6,12 +14,14 @@ server {
     listen 443 ssl default_server;
     http2 on;
     ssl_reject_handshake on;
+    access_log /var/log/nginx/access.log vaultx;
     return 444;
 }
 
 server {
     listen 80;
     server_name ${VAULTX_DOMAIN};
+    access_log /var/log/nginx/access.log vaultx;
     return 301 https://${VAULTX_DOMAIN}$request_uri;
 }
 

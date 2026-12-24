@@ -1,4 +1,12 @@
 log_format vaultx '$time_iso8601 $remote_addr $request_method $uri $status $body_bytes_sent $request_time';
+# One IPv6 user usually has a whole /64.
+map $remote_addr $client_network {
+    default $binary_remote_addr;
+    "~^(?<net>[0-9a-f]+:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+):" $net;
+}
+# Stops floods before a request body reaches the API. The API has stricter limits of its own.
+limit_req_zone $client_network zone=api:10m rate=20r/s;
+limit_conn_zone $client_network zone=clients:10m;
 
 server {
     listen 8080;

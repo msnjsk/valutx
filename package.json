@@ -23,7 +23,8 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:integration": "pnpm --filter @vaultx/api test:integration",
-    "audit": "pnpm audit --prod"
+    "audit": "pnpm audit --prod",
+    "audit:images": "node scripts/scan-images.mjs"
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "16.5.3",

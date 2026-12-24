@@ -12,7 +12,7 @@ x-hardening: &hardening
 services:
   postgres:
     <<: *hardening
-    image: postgres:17-alpine
+    build: { context: infrastructure/docker, dockerfile: services.Dockerfile, target: postgres }
     environment:
       POSTGRES_USER: vaultx_owner
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?run node scripts/init-env.mjs}
@@ -21,6 +21,11 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infrastructure/postgres:/docker-entrypoint-initdb.d:ro
+    read_only: true
+    tmpfs: [/tmp, /var/run/postgresql]
+    # The start script runs as root, prepares the volume and changes to the user postgres.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     networks: [data]
     healthcheck:
       # Over TCP: the temporary server that runs the init scripts listens on the socket only.
@@ -31,11 +36,15 @@ services:
 
   redis:
     <<: *hardening
-    image: redis:7.4-alpine
+    build: { context: infrastructure/docker, dockerfile: services.Dockerfile, target: redis }
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?run node scripts/init-env.mjs}
     # Holds only short-lived data (rate limits, jobs), so nothing is written to disk.
     command: ['sh', '-c', 'exec redis-server --save "" --requirepass "$$REDISCLI_AUTH"']
+    # The image changes to this user only if the command is redis-server itself.
+    user: redis
+    read_only: true
+    cap_drop: [ALL]
     networks: [data]
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
@@ -49,6 +58,7 @@ services:
     build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile, target: migrate }
     environment:
       MIGRATION_DATABASE_URL: postgresql://vaultx_owner:${POSTGRES_OWNER_PASSWORD}@postgres:5432/${POSTGRES_DB:-vaultx}
+    cap_drop: [ALL]
     networks: [data]
     depends_on:
       postgres: { condition: service_healthy }
@@ -80,6 +90,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      VAULT_QUOTA_MB: ${VAULT_QUOTA_MB:-100}
       ATTACHMENTS_DIR: /data
       ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-50}
       ATTACHMENT_QUOTA_MB: ${ATTACHMENT_QUOTA_MB:-1024}
@@ -96,7 +107,7 @@ services:
   # Only started with COMPOSE_PROFILES=mail. Without mail nobody can register.
   mail-relay:
     <<: *hardening
-    image: nginx:1.27-alpine
+    build: { context: infrastructure/docker, dockerfile: services.Dockerfile, target: nginx }
     profiles: [mail]
     environment:
       SMTP_HOST: ${SMTP_HOST:-}
@@ -109,37 +120,48 @@ services:
         test -n "$$SMTP_HOST" &&
         envsubst '$$SMTP_HOST $$SMTP_PORT' < /mail-relay.conf.template > /tmp/nginx.conf &&
         exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+    user: nginx
     read_only: true
-    tmpfs: [/tmp, /var/cache/nginx]
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
     networks: [edge, public]
 
   # Only started with the profile "breach". Reaches api.pwnedpasswords.com and nothing else.
   breach-relay:
     <<: *hardening
-    image: nginx:1.27-alpine
+    build: { context: infrastructure/docker, dockerfile: services.Dockerfile, target: nginx }
     profiles: [breach]
     volumes:
       - ./infrastructure/nginx/breach-relay.conf:/etc/nginx/nginx.conf:ro
     entrypoint: ['nginx', '-g', 'daemon off;']
+    user: nginx
     read_only: true
-    tmpfs: [/tmp, /var/cache/nginx]
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
     networks: [edge, public]
 
   web:
     <<: *hardening
     build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }
+    read_only: true
+    tmpfs: [/tmp]
     cap_drop: [ALL]
     networks: [edge]
 
   nginx:
     <<: *hardening
-    image: nginx:1.27-alpine
+    build: { context: infrastructure/docker, dockerfile: services.Dockerfile, target: nginx }
     environment:
       VAULTX_DOMAIN: ${VAULTX_DOMAIN:-localhost}
     volumes:
       - ./infrastructure/nginx/locations.conf:/etc/nginx/vaultx/locations.conf:ro
       - ./infrastructure/nginx/templates/http.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports: ['127.0.0.1:8080:8080']
+    read_only: true
+    tmpfs: [/tmp, /run, /var/cache/nginx, /etc/nginx/conf.d]
+    # The master process reads the certificate as root; the workers run as nginx.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, NET_BIND_SERVICE, SETGID, SETUID]
     networks: [edge, public]
     depends_on:
       api: { condition: service_healthy }

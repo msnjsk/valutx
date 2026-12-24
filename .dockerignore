@@ -11,3 +11,6 @@ docs
 infrastructure/nginx/certs
 **/.dev-mail
 **/.dev-files
+apps/api/test
+**/*.test.ts
+**/*.test.tsx

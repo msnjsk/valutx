@@ -15,5 +15,12 @@ docker compose exec -T api sh -c 'exec tar -C /data -cf - .' > "$name.files.tar.
 tar -tf "$name.files.tar.partial" > /dev/null
 mv "$name.files.tar.partial" "$name.files.tar"
 mv "$name.dump.partial" "$name.dump"
+# For the administration page.
+bytes=$(($(wc -c < "$name.dump") + $(wc -c < "$name.files.tar")))
+docker compose exec -T postgres sh -c 'exec psql -qX -v ON_ERROR_STOP=1 -U vaultx_owner -d "$POSTGRES_DB"' << SQL
+INSERT INTO "ServerConfiguration" ("key", "value", "updatedAt")
+VALUES ('backup.last', '{"at": "$(date -u +%Y-%m-%dT%H:%M:%S.000Z)", "bytes": $bytes}', now())
+ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updatedAt" = EXCLUDED."updatedAt";
+SQL
 echo "$name.dump"
 echo "$name.files.tar"

@@ -24,6 +24,9 @@ RUN pnpm --filter @vaultx/api deploy --prod --legacy /out && rm -rf /out/src /ou
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
+# Not needed to run, and one more thing that can have holes.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+  /usr/local/bin/yarn* /opt/yarn*
 COPY --from=bundle /out ./
 # A new volume takes over the owner. Nothing else is writable.
 RUN mkdir /data && chown node:node /data && chmod 700 /data
