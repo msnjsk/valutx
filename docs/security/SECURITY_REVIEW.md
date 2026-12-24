@@ -95,4 +95,4 @@ Not tested: a restore on another computer and into a newer version.
 - Many users over a real network, weeks of operation, and a full disk.
 - Attacks on the hardware, the host system and Docker itself.
 - The checks in `.github/workflows/ci.yml` ran on GitHub on 2026-12-24. Code and database passed, the scan of the images
-  failed. A run with the repaired migration image is still missing.
+  failed. They all passed with the repaired migration image (commit 1556afc).
