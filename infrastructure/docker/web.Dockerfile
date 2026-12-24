@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm install --global pnpm@10.33.0
@@ -9,7 +9,7 @@ COPY apps/web apps/web
 RUN pnpm install --frozen-lockfile --filter "@vaultx/web..."
 RUN pnpm --filter "@vaultx/web..." run build
 
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 WORKDIR /app
 # Not needed to run, and one more thing that can have holes.
