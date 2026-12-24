@@ -60,6 +60,16 @@ A box is ticked only when a named test or a dated review proves it. An intention
 - [ ] Key pairs in browsers without X25519: an error is shown, and only the emergency contact is missing
 - [ ] **Independent review of [SHARING_FILES_BACKUP.md](SHARING_FILES_BACKUP.md)** (part of Gate C)
 
+## Phase 9: production candidate
+
+- [x] Own review of all code; eleven findings fixed: [SECURITY_REVIEW.md](SECURITY_REVIEW.md)
+- [x] Regression tests for them: `apps/api/test/production.test.ts`, `administration.test.tsx`
+- [x] Own attack test against the production containers with TLS, and check of container rights: 2026-12-23
+- [x] npm packages and system packages of the images without known holes: `pnpm audit`, `pnpm audit:images`, 2026-12-23
+- [x] Load test: `pnpm --filter @vaultx/api test:load`
+- [ ] The automatic checks on GitHub have run once
+- [ ] A real server with a real certificate, a real mail server, and an update from one version to the next
+
 ## Gate C: before vault data is stored
 
 **Not met: the independent review is missing.** The vault was built in Phase 4 for test data. Until this gate
@@ -82,8 +92,8 @@ is met, a production server refuses to store items: `apps/api/test/vault.test.ts
 ## Gate D: before real secrets are stored (Phase 9)
 
 - [ ] Independent review of the implementation
-- [ ] Penetration test
-- [ ] Backup and restore tested with encrypted data
+- [ ] Penetration test by somebody else. Our own attack test (SECURITY_REVIEW.md, section 3) does not replace it
+- [x] Backup and restore tested with encrypted data: 2026-12-24, [SECURITY_REVIEW.md](SECURITY_REVIEW.md), section 5
 - [ ] Only after this: statements such as "zero-knowledge" in the product or the documentation
 
 ## For every change that touches secrets

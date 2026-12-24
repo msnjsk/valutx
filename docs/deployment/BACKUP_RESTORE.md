@@ -22,4 +22,7 @@ infrastructure/scripts/restore.sh backups/<file>.dump --yes # replaces the curre
   that you can look; start it with `docker compose up -d`.
 - Test a restore regularly on another machine.
 
+The administration page shows the time of the last backup, in red after two days. That says that the script ran, not that the
+copy left the server.
+
 Schedule it with cron, for example `15 3 * * * /opt/vaultx/infrastructure/scripts/backup.sh`.

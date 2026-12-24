@@ -1,8 +1,8 @@
 # Database schema
 
 Source: [`apps/api/prisma/schema.prisma`](../../apps/api/prisma/schema.prisma). CHECK constraints
-that Prisma cannot express are in the migration SQL. All tables except `ServerConfiguration` are in
-use. The contents of attachments are not in the database but in files (`ATTACHMENTS_DIR`), under a random name.
+that Prisma cannot express are in the migration SQL. All tables are in use; `ServerConfiguration` has only the time and size of
+the last backup. The contents of attachments are not in the database but in files (`ATTACHMENTS_DIR`), under a random name.
 
 ```mermaid
 erDiagram

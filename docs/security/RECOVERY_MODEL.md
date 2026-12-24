@@ -9,15 +9,19 @@ The server cannot open a vault, so it cannot reset a master password. Without th
 without a recovery method that was set up before, the data is lost. The interface must say this at
 registration, and must not have a "reset password" button that suggests something else.
 
-| Situation                                                  | Result                                                      |
-| ---------------------------------------------------------- | ----------------------------------------------------------- |
-| Password forgotten, recovery key available                 | Vault opened; a new password is set                         |
-| Password forgotten, unlocked device available              | Read and copy item by item. A backup needs the password     |
-| Password forgotten, backup file and its password available | New account, and restore the backup there                   |
-| Password forgotten, emergency contact named                | The contact can read the vault, not set a new password      |
-| Password forgotten, nothing else                           | **Data lost.** The account can be deleted and created again |
-| Second factor lost, password known                         | Second-factor recovery code. It does not open a vault       |
-| Administrator resets an account                            | Access to the account at most, never to the vault           |
+| Situation                                                  | Result                                                                                                |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Password forgotten, recovery key available                 | Vault opened; a new password is set                                                                   |
+| Password forgotten, unlocked device available              | Read and copy item by item. A backup needs the password                                               |
+| Password forgotten, backup file and its password available | New account, and restore the backup there                                                             |
+| Password forgotten, emergency contact named                | The contact can read the vault, not set a new password                                                |
+| Password forgotten, nothing else                           | **Data lost.** The server's operator can delete the account (section 1a), and it can be created again |
+| Second factor lost, password known                         | Second-factor recovery code. It does not open a vault                                                 |
+| Administrator resets an account                            | Access to the account at most, never to the vault                                                     |
+
+**1a.** Deleting an account in the app needs the master password. For somebody who forgot it, the operator of the server
+runs `docker compose exec api node dist/admin-cli.js delete-account <email> --yes`, after making sure who asks. There is
+no way through a mail on purpose: it would let anybody who can read the mails destroy a vault.
 
 Second-factor recovery codes (`RecoveryCode`) and the vault recovery key are different things. The
 interface must use different names for them.

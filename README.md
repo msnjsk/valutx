@@ -2,7 +2,7 @@
 
 A self-hosted password manager, designed so that the server stores only data it cannot read.
 
-> **Early build (Phase 8). Do not store real passwords.** Nobody independent has reviewed the encryption.
+> **Production candidate, not released. Do not store real passwords.** Nobody independent has reviewed the encryption.
 > The vault works in development, for test data. A production server refuses to store items until the
 > review is done.
 
@@ -38,6 +38,7 @@ Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
 - Encrypted backup file with its own password, restoring it in any account, and import of CSV files from other password managers
 - Emergency contact who can read the vault after a waiting time, and notifications in the app and by mail
 - Generator for passwords and passphrases
+- Administration page with the state of the server, accounts and events, without any access to a vault
 - Docker images and Compose files with nginx, optional TLS, backup and restore
 
 ## Documentation
@@ -55,6 +56,7 @@ Then open <http://127.0.0.1:3100>. Requirements and other commands are in the
 | Passkeys (proposal)                       | [PASSKEY_ARCHITECTURE.md](docs/security/PASSKEY_ARCHITECTURE.md)         |
 | Recovery                                  | [RECOVERY_MODEL.md](docs/security/RECOVERY_MODEL.md)                     |
 | Brief for the independent review          | [REVIEW_BRIEF.md](docs/security/REVIEW_BRIEF.md)                         |
+| Our own review and tests before release   | [SECURITY_REVIEW.md](docs/security/SECURITY_REVIEW.md)                   |
 | Security gates                            | [SECURITY_CHECKLIST.md](docs/security/SECURITY_CHECKLIST.md)             |
 | Tables and metadata privacy               | [DATABASE_SCHEMA.md](docs/database/DATABASE_SCHEMA.md)                   |
 | API                                       | [API_DOCUMENTATION.md](docs/api/API_DOCUMENTATION.md)                    |

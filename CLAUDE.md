@@ -3,7 +3,7 @@
 Self-hosted password manager. Security and data integrity come before speed. Read
 `docs/architecture/SYSTEM_ARCHITECTURE.md` and `docs/security/THREAT_MODEL.md` before design changes.
 
-**Current state: Phases 1 to 8 done. The vault works in development, for test data only. A production
+**Current state: Phases 1 to 9 done: a production candidate. The vault works in development, for test data only. A production
 server refuses to store items (`apps/api/src/vault/storage.ts`) until Gate C is met; never loosen that.** Rules for accounts are in
 `docs/security/AUTHENTICATION.md`; change it together with the code. `packages/crypto` implements
 `docs/security/ENCRYPTION_ARCHITECTURE.md`; change the two together, and give any format change a new
@@ -13,7 +13,8 @@ design review). Work one phase at a time, when asked.
 ## Commands
 
 `pnpm setup:dev` · `pnpm dev` · `pnpm lint` · `pnpm typecheck` · `pnpm test` ·
-`pnpm test:integration` (needs the dev database) · `pnpm db:migrate --name <name>`
+`pnpm test:integration` (needs the dev database) · `pnpm audit` · `pnpm audit:images` ·
+`pnpm --filter @vaultx/api test:load` · `pnpm db:migrate --name <name>`
 
 Packages are consumed from `dist`. After changing one, run `pnpm build:packages` or keep `pnpm dev`
 running.
@@ -50,6 +51,9 @@ running.
 - `packages/vault-client` is shared by the web app and the extension. Keep what both need there, never copy it.
 - The rules of the extension are in `docs/security/AUTOFILL.md`; change it together with the code. Show nothing inside
   websites, answer them nothing, and add no permission without a decision. Its vault lives in `offscreen.html`.
+- The administration (`apps/api/src/admin`) only reads, and must never import the vault, file or share services. The role
+  comes from `admin-cli.ts` only, and needs a second factor.
+- Work on a file of the disk happens while its row is locked (`FilesService.whileOpen`), so that no file is left behind.
 - The extension may use only API routes marked `@ExtensionAllowed()`.
 - Every API route needs a session unless it is marked `@Public()`. Use `127.0.0.1`, not `localhost`.
 - TypeScript strict, ES modules. Relative imports end in `.js` in `packages/*` and `apps/api`.

@@ -67,7 +67,7 @@ and the use of the recovery key withdraw this trust.
 
 ## 5. Changes that need the password again
 
-An open session is not enough to change the password, turn the second factor on or off, create recovery
+An open session is not enough to change the password, delete the account, turn the second factor on or off, create recovery
 codes, create or remove the recovery key, become an emergency contact or stop, name a contact, or give a contact access at
 once. Refusing access needs only a session, because it has to be quick and does no harm. The others need the authentication key, and a code if the second
 factor is on. Each change sends a mail and is listed under Settings, Sessions.
@@ -104,10 +104,17 @@ Activity (event, time, IP address, device) is kept for 180 days, ended sessions 
 in the API deletes older rows. It also gives emergency access that is due, empties shares that have expired, and deletes uploads that were not finished
 in 24 hours, ended shares after 30 days and notifications after 90 days. A notification holds only its type. Mails contain no password, key or code, except the confirmation link.
 
+Deleting an account removes the vault, files, shares, sessions and devices at once and cannot be undone; the events stay without
+the user until they expire. Whoever named this person as an emergency contact gets a mail.
+
+An administrator sees counts, email addresses and events, never content (`apps/api/src/admin`). The role comes from the command
+line only, and it is checked in the database at each request, together with the second factor. Looking at the lists of accounts and events is
+an event of its own.
+
 ## 8. Known limits
 
-- A failed sign-in writes one row more for an existing account. The time can show this in a precise
-  measurement. An account with the `strong` profile is recognisable (T15).
+- A failed sign-in takes at least half a second, so that the time does not show whether the account exists. On a server so
+  busy that the work takes longer, a small difference can be measured. An account with the `strong` profile is recognisable (T15).
 - The server sees the authentication key for a moment. A hostile server can use it for sign-in and to test
   guesses, but not to open the vault (T28 and D1).
 - An administrator with access to the database can remove a second factor, suspend an account or read its
