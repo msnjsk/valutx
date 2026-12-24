@@ -6,5 +6,5 @@ RUN apk upgrade --no-cache
 FROM redis:7.4-alpine AS redis
 RUN apk upgrade --no-cache
 
-FROM nginx:1.30-alpine AS nginx
+FROM nginx:1.31-alpine AS nginx
 RUN apk upgrade --no-cache
