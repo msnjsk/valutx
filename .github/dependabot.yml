@@ -8,9 +8,19 @@ updates:
   - package-ecosystem: docker
     directory: /infrastructure/docker
     schedule: { interval: weekly }
+    # A new major version is a decision: PostgreSQL then needs a dump and a restore.
+    ignore:
+      - { dependency-name: '*', update-types: [version-update:semver-major] }
+      # Odd minor versions of nginx are not the stable line.
+      - { dependency-name: nginx, update-types: [version-update:semver-minor] }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+    # A new major version is a decision: PostgreSQL then needs a dump and a restore.
+    ignore:
+      - { dependency-name: '*', update-types: [version-update:semver-major] }
+      # Odd minor versions of nginx are not the stable line.
+      - { dependency-name: nginx, update-types: [version-update:semver-minor] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

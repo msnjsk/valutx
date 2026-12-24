@@ -45,7 +45,9 @@ Against the production Compose files with TLS and a certificate made for the tes
 - **Load on purpose:** of 400 requests at once 284 were refused; slow connections above 60 are refused, and the server goes on.
 - **Containers:** no container can change its system or reach the internet, except the two relays, which reach one server each.
   Only nginx reaches both the outside and the apps. The app's database role cannot create, change, empty or drop tables or read files.
-- **System packages:** no known hole in the five images (osv.dev, 2026-12-23). npm packages: `pnpm audit --prod` finds nothing.
+- **System packages:** no known hole in the five images that keep running (osv.dev, 2026-12-23). The image that applies
+  migrations was left out of that scan. The first run on GitHub found holes in the images; the migration image lacked the
+  update step. It has it now, and a scan on 2026-12-24 finds nothing in it. npm packages: `pnpm audit --prod` finds nothing.
 
 89 requests and 23 checks of the containers, all as expected after the fixes. The first run found F8, and a measurement after it F4.
 
@@ -92,4 +94,5 @@ Not tested: a restore on another computer and into a newer version.
 - Firefox, Safari, phones; a real mail server; a real certificate; real exports of other password managers.
 - Many users over a real network, weeks of operation, and a full disk.
 - Attacks on the hardware, the host system and Docker itself.
-- The checks in `.github/workflows/ci.yml` were run by hand here, but not yet by GitHub.
+- The checks in `.github/workflows/ci.yml` ran on GitHub on 2026-12-24. Code and database passed, the scan of the images
+  failed. A run with the repaired migration image is still missing.

@@ -12,6 +12,7 @@ RUN pnpm --filter @vaultx/api db:generate && pnpm --filter "@vaultx/api..." run 
 # Applies database migrations, then exits. Has the Prisma CLI and the owner's credentials; the API
 # image has neither.
 FROM build AS migrate
+RUN apk upgrade --no-cache
 WORKDIR /repo/apps/api
 USER node
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]

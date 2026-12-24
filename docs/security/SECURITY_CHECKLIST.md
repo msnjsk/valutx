@@ -67,7 +67,7 @@ A box is ticked only when a named test or a dated review proves it. An intention
 - [x] Own attack test against the production containers with TLS, and check of container rights: 2026-12-23
 - [x] npm packages and system packages of the images without known holes: `pnpm audit`, `pnpm audit:images`, 2026-12-23
 - [x] Load test: `pnpm --filter @vaultx/api test:load`
-- [ ] The automatic checks on GitHub have run once
+- [ ] The automatic checks on GitHub have passed once (first run 2026-12-24: the scan of the images failed)
 - [ ] A real server with a real certificate, a real mail server, and an update from one version to the next
 
 ## Gate C: before vault data is stored
