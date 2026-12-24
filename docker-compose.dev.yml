@@ -20,7 +20,7 @@ services:
       retries: 20
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     environment:
       REDISCLI_AUTH: ${REDIS_PASSWORD:?run node scripts/init-env.mjs}
     command: ['sh', '-c', 'exec redis-server --save "" --requirepass "$$REDISCLI_AUTH"']
