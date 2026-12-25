@@ -11,6 +11,7 @@ apps/api/src/generated/
 !.env.example
 backups/
 infrastructure/nginx/certs/
+infrastructure/local-ca/
 *.log
 .DS_Store
 .dev-mail/

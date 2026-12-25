@@ -9,6 +9,7 @@ apps/api/src/generated
 backups
 docs
 infrastructure/nginx/certs
+infrastructure/local-ca
 **/.dev-mail
 **/.dev-files
 apps/api/test

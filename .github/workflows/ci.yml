@@ -25,6 +25,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      - run: sh infrastructure/scripts/local-cert.test.sh
 
   database:
     runs-on: ubuntu-24.04

@@ -17,6 +17,8 @@ Open <http://127.0.0.1:8080>, not `localhost`: the API accepts only this address
 
 ## Ubuntu server with TLS
 
+For a server in a private network without a public name, use [this guide](LOCAL_SERVER.md).
+
 1. Point the DNS name to the server. Open ports 80 and 443 only.
 2. Clone the repository and run `node scripts/init-env.mjs`. Set `VAULTX_DOMAIN` in `.env`.
 3. Put `fullchain.pem` and `privkey.pem` into `infrastructure/nginx/certs/`. With Let's Encrypt, get
