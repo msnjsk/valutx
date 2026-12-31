@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "class-variance-authority": "^0.7.1",
     "lucide-react": "^1.94.0",
     "radix-ui": "^1.9.1",
