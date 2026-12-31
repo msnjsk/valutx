@@ -18,7 +18,7 @@
     "@vaultx/ui": "workspace:*",
     "@vaultx/validation": "workspace:*",
     "@vaultx/vault-client": "workspace:*",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tldts": "^7.6.10",
@@ -32,10 +32,10 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vaultx/config": "workspace:*",
-    "@vitejs/plugin-react": "^6.0.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^31.3.0",
-    "rolldown": "1.5.1",
+    "rolldown": "1.6.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.5"
+    "vite": "^8.4.6"
   }
 }
