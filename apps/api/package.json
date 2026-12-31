@@ -46,7 +46,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
     "@vaultx/config": "workspace:*",
-    "prisma": "7.10.1",
+    "prisma": "8.0.1",
     "supertest": "^7.3.2"
   }
 }
